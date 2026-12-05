@@ -109,3 +109,26 @@ class SmsTests(TestCase):
         sms = SmsMessage.objects.get()
         self.assertEqual((sms.status, sms.attempts), (SmsMessage.Status.FAILED, MAX_ATTEMPTS))
         self.assertIn("no route", sms.last_error)
+
+
+@override_settings(BREVO=BREVO, CRON_SECRET="s3cret-for-tests-only")
+class ScheduledSendTests(TestCase):
+    url = "/internal/send-sms/"
+
+    def test_refuses_without_the_secret(self):
+        with mock.patch("apps.notifications.views.send_pending") as send:
+            self.assertEqual(self.client.post(self.url).status_code, 401)
+            self.assertEqual(self.client.post(self.url, HTTP_AUTHORIZATION="Bearer wrong").status_code, 401)
+        send.assert_not_called()
+
+    @override_settings(CRON_SECRET="")
+    def test_refuses_when_no_secret_is_configured(self):
+        with mock.patch("apps.notifications.views.send_pending") as send:
+            self.assertEqual(self.client.post(self.url, HTTP_AUTHORIZATION="Bearer ").status_code, 401)
+        send.assert_not_called()
+
+    def test_runs_one_send_pass(self):
+        with mock.patch("apps.notifications.views.send_pending", return_value=(3, 1)) as send:
+            r = self.client.post(self.url, HTTP_AUTHORIZATION="Bearer s3cret-for-tests-only")
+        self.assertEqual((r.status_code, r.json()), (200, {"sent": 3, "failed": 1}))
+        send.assert_called_once()

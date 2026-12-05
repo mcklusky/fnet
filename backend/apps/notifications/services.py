@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from .models import SmsMessage
@@ -47,18 +48,20 @@ def send_pending(limit: int = 50) -> tuple[int, int]:
     if not settings.BREVO["API_KEY"]:
         return 0, 0
     sent = failed = 0
-    # shortcut: assumes one worker; add select_for_update(skip_locked=True) on PostgreSQL before running several
-    batch = SmsMessage.objects.filter(status=SmsMessage.Status.QUEUED).order_by("created_at")[:limit]
-    for msg in batch:
-        msg.attempts += 1
-        try:
-            msg.provider_ref = _brevo_send(msg)[:80]
-            msg.status, msg.sent_at, msg.last_error = SmsMessage.Status.SENT, timezone.now(), ""
-            sent += 1
-        except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
-            msg.last_error = str(e)[:255]
-            if msg.attempts >= MAX_ATTEMPTS:
-                msg.status = SmsMessage.Status.FAILED
-            failed += 1
-        msg.save(update_fields=["attempts", "provider_ref", "status", "sent_at", "last_error"])
+    # Scheduled runs can overlap: lock the batch and skip rows another run holds, so no receipt goes out twice.
+    with transaction.atomic():
+        batch = list(SmsMessage.objects.select_for_update(skip_locked=True)
+                     .filter(status=SmsMessage.Status.QUEUED).order_by("created_at")[:limit])
+        for msg in batch:
+            msg.attempts += 1
+            try:
+                msg.provider_ref = _brevo_send(msg)[:80]
+                msg.status, msg.sent_at, msg.last_error = SmsMessage.Status.SENT, timezone.now(), ""
+                sent += 1
+            except (urllib.error.URLError, TimeoutError, ValueError, OSError) as e:
+                msg.last_error = str(e)[:255]
+                if msg.attempts >= MAX_ATTEMPTS:
+                    msg.status = SmsMessage.Status.FAILED
+                failed += 1
+            msg.save(update_fields=["attempts", "provider_ref", "status", "sent_at", "last_error"])
     return sent, failed

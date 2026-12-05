@@ -29,3 +29,14 @@ Production runs as Docker Compose: the Django app (gunicorn), PostgreSQL 17, an 
 ## Updating
 
 `docker compose -f deploy/compose.prod.yaml --env-file deploy/.env up -d --build` (migrations run on start). Take a manual backup first.
+
+## Vercel (alternative to Docker)
+
+The Vercel project uses `backend` as its root directory; `backend/vercel.json` holds the region and the SMS schedule.
+
+- Database: Neon Postgres from the Vercel Marketplace (sets `DATABASE_URL`). Run migrations from a computer:
+  `DATABASE_URL=<Neon direct URL> python manage.py migrate`, before each deploy that adds migrations.
+- Environment variables: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` (your custom domain),
+  `CRON_SECRET` (random, 16+ characters), and the Brevo keys. Vercel's own deployment URLs are trusted automatically.
+- SMS: the `send-sms` schedule calls `/internal/send-sms/` every minute (needs the Pro plan; Hobby allows every 15 minutes).
+- Backups: no `backup_db` job on Vercel. Rely on Neon's point-in-time restore and export a copy off-site regularly.

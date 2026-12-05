@@ -15,6 +15,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-set-DJANGO_SECRET_KEY-in-production" if DEBUG else "")
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "*" if DEBUG else "").split(",") if h.strip()]
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+# Vercel sets these per deployment (preview and production URLs); trust them so every deployment works.
+ALLOWED_HOSTS += [h for h in (os.environ.get(k) for k in ("VERCEL_URL", "VERCEL_BRANCH_URL",
+                                                          "VERCEL_PROJECT_PRODUCTION_URL")) if h]
 if not DEBUG:
     if len(SECRET_KEY) < 50:
         raise ImproperlyConfigured("Set DJANGO_SECRET_KEY to a random value of 50+ characters.")
@@ -124,9 +128,14 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG or ON_VERCEL
                     else "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
+# shortcut: on Vercel WhiteNoise serves static files straight from the app folders (no collectstatic step,
+# so no hashed file names); add a collectstatic build step if browsers cache stale CSS after a deploy.
+WHITENOISE_USE_FINDERS = ON_VERCEL
+# Vercel Schedule calls /internal/send-sms/ with "Authorization: Bearer <CRON_SECRET>".
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
 BACKUP_DIR = Path(os.environ.get("FNET_BACKUP_DIR", BASE_DIR / "backups"))
 
 LOGGING = {

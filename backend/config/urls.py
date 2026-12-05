@@ -28,6 +28,7 @@ from apps.field.api import field_accounts, post_collection
 from apps.staff.api import current_user
 from apps.staff import views as staff_views
 from apps.management import views as mgmt_views
+from apps.notifications.views import scheduled_send_sms
 
 admin.site.site_header = "FNET Susu Enterprise — Back Office"
 admin.site.site_title = "FNET Back Office"
@@ -45,6 +46,7 @@ admin.site.has_permission = lambda request: request.user.is_active and request.u
 
 urlpatterns = [
     path("api/v1/health/", api_health, name="api-health"),
+    path("internal/send-sms/", scheduled_send_sms, name="scheduled-send-sms"),
     path("api/v1/auth/me/", current_user, name="api-current-user"),
     path("api/v1/field/accounts/", field_accounts, name="api-field-accounts"),
     path("api/v1/field/collections/", post_collection, name="api-field-collections"),
