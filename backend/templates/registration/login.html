@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Sign in · {{ BRAND.NAME }}{% endblock %}
+{% block main_class %}!p-0 !max-w-none{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <section class="login-card">
+    <header class="login-head">
+      <img src="{% static 'img/fnet-logo.png' %}" alt="FNET logo" width="65" height="72">
+      <b>{{ BRAND.NAME }}</b>
+      <span>{{ BRAND.TAGLINE }}</span>
+    </header>
+    <div>
+      <h1>Sign in</h1>
+      <p class="login-sub">Use the username your manager gave you.</p>
+    </div>
+    <form method="post">
+      {% csrf_token %}
+      {% if request.GET.idle and not form.errors %}<div class="notice notice-warn" role="status">{% include "icon.html" with name="lock" %}<span>You were signed out because the screen was left idle. Sign in again to continue.</span></div>{% endif %}
+      {% if form.errors %}<div class="notice notice-bad" role="alert">{% include "icon.html" with name="alert" %}<span>Wrong username or password. Check the spelling and try again.</span></div>{% endif %}
+      <div class="field">
+        <label for="id_username">Username</label>
+        <input id="id_username" name="username" autofocus autocomplete="username" autocapitalize="none" required>
+      </div>
+      <div class="field">
+        <label for="id_password">Password</label>
+        <div class="pw-wrap"><input id="id_password" name="password" type="password" autocomplete="current-password" required>
+          <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password" aria-pressed="false">Show</button></div>
+      </div>
+      <button class="btn btn-primary btn-lg btn-block">Sign in</button>
+      <a href="{% url 'password_reset' %}" class="btn btn-ghost">Forgot password?</a>
+    </form>
+  </section>
+  <p class="login-foot">{% include "icon.html" with name="lock" %} Secure staff access · Lashibi, Accra</p>
+  <button class="login-install" type="button" data-install>{% include "icon.html" with name="phone" %} Install the app on this device</button>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+  if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k)));
+  document.getElementById('pw-toggle').addEventListener('click', e => {
+    const pw = document.getElementById('id_password'), show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password'; e.target.textContent = show ? 'Hide' : 'Show';
+    e.target.setAttribute('aria-pressed', String(show)); e.target.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+</script>{% endblock %}

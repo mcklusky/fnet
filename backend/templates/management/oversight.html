@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Oversight · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Oversight</h1><p>{{ start|date:"j M" }} to {{ today|date:"j M Y" }}. Recorded collections, cash-up differences and cash not yet counted.</p></div>
+  <a class="btn btn-secondary" href="{% url 'approvals' %}">{% include "icon.html" with name="check" %} Approvals{% if pending %} ({{ pending }}){% endif %}</a>
+</header>
+
+<div class="s-grid">
+  <div class="s-card"><span class="s-label">Collected, 30 days</span><span class="s-value tabular" data-money>GH¢{{ total|floatformat:2|intcomma }}</span></div>
+  <div class="s-card"><span class="s-label">Waiting for approval</span><span class="s-value">{{ pending }}</span><small>{{ pending_regs }} registration{{ pending_regs|pluralize }}</small></div>
+  <div class="s-card"><span class="s-label">Cash days not counted</span><span class="s-value {% if unreconciled %}text-danger{% endif %}">{{ unreconciled|length }}</span></div>
+  <div class="s-card"><span class="s-label">Active staff · customers</span><span class="s-value">{{ staff_active }} · {{ customers|intcomma }}</span></div>
+</div>
+
+{% if unreconciled %}
+<section class="card overflow-hidden">
+  <div class="card-head"><h2>Cash collected but not counted</h2><p>Past days where a field banker recorded cash and no cash-up was saved.</p></div>
+  <div class="overflow-x-auto"><table class="data-table">
+    <thead><tr><th>Date</th><th>Field banker</th><th class="text-right">Cash recorded</th></tr></thead>
+    <tbody>{% for r in unreconciled %}<tr><td class="tabular">{{ r.business_date|date:"D j M" }}</td><td>{{ r.officer__first_name }} {{ r.officer__last_name }}</td><td class="text-right tabular" data-money>GH¢{{ r.total|floatformat:2|intcomma }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+<section class="card overflow-hidden">
+  <div class="card-head"><h2>By field banker</h2></div>
+  <div class="overflow-x-auto"><table class="data-table">
+    <thead><tr><th>Field banker</th><th>Team</th><th class="text-right">Collections</th><th class="text-right">Amount</th></tr></thead>
+    <tbody>{% for r in by_officer %}<tr><td>{{ r.officer__first_name }} {{ r.officer__last_name }}</td><td>{{ r.officer__team__name|default:"Main office" }}</td><td class="text-right tabular">{{ r.n|intcomma }}</td><td class="text-right tabular" data-money>GH¢{{ r.total|floatformat:2|intcomma }}</td></tr>
+    {% empty %}<tr><td colspan="4"><div class="empty"><b>No collections in the last 30 days</b></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+
+<section class="card overflow-hidden">
+  <div class="card-head"><h2>Cash-up differences</h2><p>Counted cash that did not match what was recorded.</p></div>
+  <div class="overflow-x-auto"><table class="data-table">
+    <thead><tr><th>Date</th><th>Field banker</th><th class="text-right">Difference</th><th></th></tr></thead>
+    <tbody>{% for c in diffs %}<tr><td class="tabular">{{ c.business_date|date:"D j M" }}</td><td>{{ c.officer.display_name }}</td><td class="text-right tabular {% if c.difference < 0 %}text-danger{% else %}text-ok{% endif %}" data-money>GH¢{{ c.difference|floatformat:2|intcomma }}</td><td class="text-right"><a class="btn btn-ghost btn-sm" href="{% url 'cashup_detail' c.pk %}">Open</a></td></tr>
+    {% empty %}<tr><td colspan="4"><div class="empty"><b>No differences</b><p>Every cash-up in this period balanced.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

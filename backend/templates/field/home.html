@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load humanize static %}
+{% block title %}My route · {{ BRAND.SHORT }}{% endblock %}
+{% block main_class %}max-w-md{% endblock %}
+{% block content %}
+<section class="today-band !gap-3 !p-5">
+  <div>
+    <p class="text-sm">{{ today|date:"l j M" }}{% if user.team %} · <span class="font-semibold text-white">{{ user.team.name }}</span>{% endif %}</p>
+    <p class="mt-1">Collected today</p>
+    <p class="today-amount"><span>GH¢</span>{{ totals.total|floatformat:2|intcomma }}</p>
+    <div class="mix">
+      <span style="--c: var(--cash)"><i></i>Cash {{ totals.cash|floatformat:0|intcomma }}</span>
+      <span style="--c: var(--momo)"><i></i>MoMo {{ totals.momo|floatformat:0|intcomma }}</span>
+      <span style="--c: #8fc1ff"><i></i>CAL PAY {{ totals.calpay|floatformat:0|intcomma }}</span>
+    </div>
+  </div>
+  <div class="flex items-center gap-3 rounded-xl bg-white px-4 py-3 text-brand-950">
+    <span class="tile bay-earth">{% include "icon.html" with name="coins" %}</span>
+    <span><span class="block text-sm text-slate-600">Hand in at the office</span><b class="text-xl tabular">GH¢{{ totals.cash|floatformat:2|intcomma }} cash</b></span>
+  </div>
+</section>
+
+<div id="sync-banner"></div>
+
+<form method="get" class="relative mt-4" role="search">
+  <label for="q" class="sr-only">Search customers</label>
+  <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500">{% include "icon.html" with name="search" %}</span>
+  <input id="q" name="q" value="{{ q }}" placeholder="Name, phone or account" class="w-full !pl-12">
+</form>
+<p class="mt-2 text-sm text-slate-600">{{ visited }} paid today · {{ account_count }} accounts on your route · works without network</p>
+
+{% if pending_deposits %}
+<section class="card mt-5 !border-amber-300">
+  <div class="card-head"><div><h2>Promised payments</h2><p>{{ pending_deposits|length }} waiting for money</p></div><span class="tile bay-gold">{% include "icon.html" with name="calendar" %}</span></div>
+  <ul class="divide-y divide-slate-100">
+    {% for pending in pending_deposits %}
+    <li class="p-4">
+      <div class="flex justify-between gap-3">
+        <div class="min-w-0"><b class="block truncate">{{ pending.account.customer.full_name }}</b>
+          <small class="text-slate-600">{{ pending.created_at|date:"j M, H:i" }}{% if pending.reason %} · {{ pending.reason }}{% endif %}</small></div>
+        <b class="tabular whitespace-nowrap">GH¢{{ pending.amount|floatformat:2 }}</b>
+      </div>
+      <div class="mt-3 flex gap-2">
+        <form method="post" action="{% url 'field_fulfil_pending' pending.pk %}" class="flex flex-1 gap-2">
+          {% csrf_token %}<select name="method" aria-label="How it was paid" class="min-w-0 flex-1"><option value="CASH">Cash</option><option value="MOMO">MoMo</option><option value="CALPAY">CAL PAY</option></select>
+          <button class="btn btn-primary btn-sm">Paid</button>
+        </form>
+        <form method="post" action="{% url 'field_cancel_pending' pending.pk %}">{% csrf_token %}<button class="btn btn-secondary btn-sm">Cancel</button></form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% for line, items in lines %}
+<h2 class="mb-2 mt-6 flex items-center justify-between"><span class="line-chip bay-l{{ line }}"><i>{{ line }}</i>Line {{ line }}</span><small class="text-slate-600">{{ items|length }} accounts</small></h2>
+<ul class="card divide-y divide-slate-100 overflow-hidden">
+  {% for it in items %}
+  <li>
+    <a href="{% url 'field_record' it.acc.pk %}" data-account="{{ it.acc.pk }}" class="flex min-h-[72px] items-center gap-3 px-4 py-3 active:bg-slate-50">
+      <span class="avatar bay-l{{ line }} {% if it.paid %}paid{% endif %}">{% if it.paid %}{% include "icon.html" with name="ok" %}{% else %}{{ it.acc.customer.initials }}{% endif %}</span>
+      <span class="min-w-0 flex-1">
+        <b class="block truncate font-semibold">{{ it.acc.customer.full_name }}</b>
+        <small class="block truncate text-slate-600">{{ it.acc.product.name }}{% if it.acc.customer.business %} · {{ it.acc.customer.business }}{% endif %}</small>
+      </span>
+      <span class="text-right">
+        <b class="block tabular">GH¢{{ it.acc.daily_amount|floatformat:0 }}</b>
+        <span data-status class="badge {% if it.paid %}badge-green{% else %}badge-amber{% endif %}">{% if it.paid %}Paid{% else %}Due{% endif %}</span>
+      </span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% empty %}
+<div class="empty"><span class="tile tile-lg bay-air">{% include "icon.html" with name="users" %}</span><b>No customers found</b><p>{% if q %}Nobody matches “{{ q }}”. Check the spelling or search by phone number.{% else %}Register your first customer with New customer. A manager approves the account.{% endif %}</p>{% if not q %}<a class="btn btn-primary" href="{% url 'registrations' %}">{% include "icon.html" with name="user-plus" %} New customer</a>{% endif %}</div>
+{% endfor %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/field.js' %}" data-user="{{ user.username }}"></script>{% endblock %}

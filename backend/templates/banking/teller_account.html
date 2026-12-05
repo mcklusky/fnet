@@ -1,0 +1,106 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}{{ account.customer.full_name }} · Teller{% endblock %}
+{% block main_class %}max-w-3xl mx-auto px-4 py-6{% endblock %}
+{% block content %}
+<a href="{% url 'teller' %}" class="btn btn-ghost btn-sm !px-0">{% include "icon.html" with name="back" %} Find another customer</a>
+<section class="today-band mt-3 !p-6">
+  <div class="flex items-center gap-3">
+    <span class="avatar bay-l{{ account.customer.line|default:'1' }}">{{ account.customer.initials }}</span>
+    <div class="min-w-0"><h1 class="!text-xl truncate">{{ account.customer.full_name }}</h1>
+      <p class="text-sm">{{ account.customer.phone }} · {{ account.product.name }} · {{ account.account_no }} · Officer {{ account.customer.officer.display_name }}</p></div>
+  </div>
+  <div><p>Balance</p><p class="today-amount"><span>GH¢</span>{{ account.balance|floatformat:2|intcomma }}</p></div>
+</section>
+
+{% if day_closed %}
+<div class="notice notice-locked mt-4">{% include "icon.html" with name="lock" %}<span>Today is closed. No more deposits or withdrawals can be posted.</span></div>
+{% else %}
+<div class="grid sm:grid-cols-2 gap-4 mt-4">
+  <form method="post" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="deposit">
+    <input type="hidden" name="client_ref" value="{{ client_ref }}">
+    <h2 class="font-semibold text-slate-900">Deposit</h2>
+    <label for="dep_amount" class="block text-sm text-slate-600">Amount (GH¢)</label>
+    <input id="dep_amount" name="amount" inputmode="decimal" required
+           class="w-full text-2xl font-bold rounded-xl border border-slate-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+    <label for="dep_method" class="block text-sm text-slate-600">Paid by</label>
+    <select id="dep_method" name="method" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+      {% for value, label in methods %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+    </select>
+    <button class="w-full rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold py-3">Save deposit</button>
+  </form>
+
+  {% if account.product.kind == 'SAVINGS' %}
+  <form method="post" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="withdraw">
+    <input type="hidden" name="client_ref" value="{{ client_ref }}">
+    <h2 class="font-semibold text-slate-900">Withdrawal (cash)</h2>
+    <label for="wd_amount" class="block text-sm text-slate-600">Amount (GH¢)</label>
+    <input id="wd_amount" name="amount" inputmode="decimal" required
+           class="w-full text-2xl font-bold rounded-xl border border-slate-300 px-4 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+    <label for="wd_note" class="block text-sm text-slate-600">Note (optional)</label>
+    <input id="wd_note" name="note" maxlength="200" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+    <button class="w-full rounded-xl bg-brand-900 hover:bg-brand-950 text-white font-semibold py-3">Withdraw</button>
+    <p class="text-xs text-slate-500">Over GH¢{{ limit|intcomma }} needs a manager's approval first.</p>
+  </form>
+  {% else %}
+  <form method="post" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="payout">
+    <input type="hidden" name="client_ref" value="{{ client_ref }}">
+    <h2 class="font-semibold text-slate-900">Month-end susu payout</h2>
+    <dl class="text-sm space-y-1">
+      <div class="flex justify-between"><dt class="text-slate-600">Balance</dt><dd class="tabular-nums">GH¢{{ balance|floatformat:2|intcomma }}</dd></div>
+      <div class="flex justify-between"><dt class="text-slate-600">Commission (one day's deposit)</dt><dd class="tabular-nums">− GH¢{{ commission|floatformat:2|intcomma }}</dd></div>
+      <div class="flex justify-between font-bold text-slate-900 border-t border-slate-100 pt-1"><dt>Customer receives</dt><dd class="tabular-nums">GH¢{{ net_payout|floatformat:2|intcomma }}</dd></div>
+    </dl>
+    {% if payout_waiting %}
+    <p class="text-sm text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-3 py-2">A payout is waiting for a manager's approval.</p>
+    {% elif balance > 0 %}
+    <label for="po_note" class="block text-sm text-slate-600">Note (optional)</label>
+    <input id="po_note" name="note" maxlength="200" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+    <button class="w-full rounded-xl bg-brand-900 hover:bg-brand-950 text-white font-semibold py-3">Request payout</button>
+    <p class="text-xs text-slate-600">A manager approves before any cash is paid.</p>
+    {% else %}
+    <p class="text-sm text-slate-600">Nothing to pay out.</p>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="mt-6 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+  <h2 class="px-5 py-4 font-semibold text-slate-900 border-b border-slate-100">Latest entries</h2>
+  <div class="divide-y divide-slate-100">
+  {% for t in txns %}
+    <div class="px-5 py-3 text-sm">
+      <div class="flex justify-between gap-3">
+        <span class="text-slate-500 whitespace-nowrap">{{ t.business_date|date:"d M" }} {{ t.created_at|time:"H:i" }}</span>
+        <span class="flex-1">{{ t.get_kind_display }} · {{ t.get_method_display }} · {{ t.officer.display_name }}{% if t.note %} · <span class="text-slate-500">{{ t.note }}</span>{% endif %}</span>
+        <span class="font-semibold tabular-nums">{{ t.amount|floatformat:2|intcomma }}</span>
+      </div>
+      {% if t.kind == 'REVERSAL' %}
+      {% elif t.pk in reversed_ids %}<p class="text-xs text-slate-500 mt-1">Reversed</p>
+      {% elif t.pk in waiting_ids %}<p class="text-xs text-amber-800 mt-1">Reversal waiting for approval</p>
+      {% else %}
+      <details class="mt-1">
+        <summary class="text-xs text-brand-700 cursor-pointer">Wrong entry? Ask for a reversal</summary>
+        <form method="post" class="flex gap-2 mt-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reverse"><input type="hidden" name="txn" value="{{ t.pk }}">
+          <label for="reason_{{ t.pk }}" class="sr-only">Reason</label>
+          <input id="reason_{{ t.pk }}" name="reason" required maxlength="255" placeholder="Why is it wrong?"
+                 class="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm">
+          <button class="rounded-lg bg-red-50 text-red-700 border border-red-200 px-3 text-sm font-semibold">Send</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+  {% empty %}
+    <p class="px-5 py-4 text-slate-500">No entries yet.</p>
+  {% endfor %}
+  </div>
+</section>
+{% endblock %}

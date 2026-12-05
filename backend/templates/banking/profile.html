@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My profile · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<div class="profile-page"><header class="profile-page-heading"><div><h1>My profile</h1><p>Contact and role details for your FNET workspace account.</p></div></header>
+  <section class="profile-card"><div class="profile-card-identity"><span class="profile-large-avatar" id="photo-preview">{% include "staff/avatar.html" with person=profile_user %}</span><div><h2>{{ profile_user.get_full_name|default:profile_user.username }}</h2><p>{{ profile_user.get_role_display }}{% if profile_user.title %} · {{ profile_user.title }}{% endif %}</p></div><span class="profile-status"><i></i> Active</span></div>
+    <form class="photo-form" method="post" action="{% url 'profile_photo' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <label class="btn btn-secondary photo-pick" for="photo-input">{% include "icon.html" with name="users" %} {% if profile_user.photo_updated %}Change photo{% else %}Add a photo{% endif %}</label>
+      <input class="sr-only" id="photo-input" type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      <button class="btn btn-primary" id="photo-save" type="submit" hidden>Save photo</button>
+      {% if profile_user.photo_updated %}<button class="btn btn-ghost" type="submit" name="action" value="remove" formnovalidate>Remove photo</button>{% endif %}
+      <small class="photo-hint" id="photo-hint">JPG, PNG or WEBP, up to 5 MB. Your colleagues see it in the menu, chat and route board.</small>
+    </form>
+    <div class="profile-details-grid">
+      <div><small>Username</small><b>{{ profile_user.username }}</b></div><div><small>Team</small><b>{{ profile_user.team.name|default:"Main Office" }}</b></div>
+      <div><small>Email</small><b>{{ profile_user.email|default:"Not added" }}</b></div><div><small>Phone</small><b>{{ profile_user.phone|default:"Not added" }}</b></div>
+      {% if profile_user.is_officer %}<div><small>Rank</small><b>{{ profile_user.get_rank_display }}</b></div><div><small>Commission rate</small><b>{{ profile_user.commission_rate }}%</b></div>{% endif %}
+    </div>
+    <div class="mt-6"><a href="{% url 'password_change' %}" class="btn btn-primary">Change password</a></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+  // preview the chosen photo before saving it
+  document.getElementById('photo-input').addEventListener('change', e => {
+    const file = e.target.files[0], hint = document.getElementById('photo-hint'), save = document.getElementById('photo-save');
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) { hint.textContent = 'That photo is over 5 MB. Choose a smaller one.'; hint.classList.add('is-bad'); save.hidden = true; return; }
+    const img = document.createElement('img'); img.className = 'avatar-img'; img.alt = ''; img.src = URL.createObjectURL(file);
+    document.getElementById('photo-preview').replaceChildren(img);
+    hint.textContent = 'Looks good? Press Save photo.'; hint.classList.remove('is-bad'); save.hidden = false; save.focus();
+  });
+</script>{% endblock %}

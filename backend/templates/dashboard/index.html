@@ -1,0 +1,145 @@
+{% extends "base.html" %}{% load humanize static %}
+{% block title %}Overview · {{ BRAND.NAME }}{% endblock %}
+{% block head %}<script src="{% static 'js/chart.umd.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section class="hero">
+  <svg class="hero-art" viewBox="0 0 400 240" aria-hidden="true" preserveAspectRatio="xMaxYMid slice"><circle cx="330" cy="40" r="150"/><circle cx="330" cy="40" r="105"/><path d="M 250 150 Q 330 215 410 150"/></svg>
+  <div class="hero-main">
+    <p class="hero-date">{{ today|date:"l, F j" }}</p>
+    <h1>{{ greeting }}, <span>{{ user.first_name|default:user.username }}</span></h1>
+    <p class="hero-scope">{% if day_closed %}Today is closed by {{ day_closed.closed_by.display_name }}.{% else %}{{ today|date:"j M Y" }} · All teams · Day open{% endif %}</p>
+    <div class="hero-actions">
+      <a class="hero-action is-primary" href="{% url 'teller' %}">{% include "icon.html" with name="plus" %} New deposit</a>
+      <a class="hero-action" href="{% url 'cashup_list' %}">{% include "icon.html" with name="cashup" %} Cash-up</a>
+      <a class="hero-action" href="{% url 'tracker' %}">{% include "icon.html" with name="chart" %} Reports</a>
+    </div>
+  </div>
+  <a class="hero-total" href="{% url 'cash_report' %}">
+    <span class="hero-total-label">Collected today</span>
+    <strong data-count>GH¢{{ total|floatformat:2|intcomma }}</strong>
+    <span class="today-meter" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progress to daily target"><span style="width: {{ progress }}%"></span></span>
+    <small>{{ progress }}% of the GH¢{{ target|intcomma }} daily target</small>
+  </a>
+</section>
+
+<section class="band">
+  <h2 class="band-title">Today</h2>
+  <div class="s-grid">
+    <a class="s-card tone-green" href="{% url 'cash_report' %}">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="cashup" %}</span><span class="s-label">Cash collected</span><span class="s-go">{% include "icon.html" with name="arrow" %}</span></span>
+      <span class="s-value" data-count>GH¢{{ cash|floatformat:2|intcomma }}</span>
+      <span class="s-sub">Field cash to hand in and count</span>
+    </a>
+    <a class="s-card tone-sky" href="{% url 'cash_report' %}">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="phone" %}</span><span class="s-label">MoMo and CAL PAY</span><span class="s-go">{% include "icon.html" with name="arrow" %}</span></span>
+      <span class="s-value" data-count>GH¢{{ digital|floatformat:2|intcomma }}</span>
+      <span class="chips"><span class="chip" data-money>MoMo GH¢{{ momo|floatformat:0|intcomma }}</span><span class="chip" data-money>CAL PAY GH¢{{ calpay|floatformat:0|intcomma }}</span></span>
+    </a>
+    <a class="s-card is-feature" href="{% url 'cash_report' %}">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="safe" %}</span><span class="s-label">Cash in office</span><span class="s-go">{% include "icon.html" with name="arrow" %}</span></span>
+      <span class="s-value {% if over_cap %}is-bad{% endif %}" data-count>GH¢{{ cash_in_office|floatformat:2|intcomma }}</span>
+      <span class="s-sub">{% if over_cap %}Over the GH¢{{ cap|intcomma }} cash cap. Bank it now.{% else %}{{ cap_pct }}% of the GH¢{{ cap|intcomma }} cash cap{% endif %}</span>
+    </a>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="band-title">Right now</h2>
+  <div class="s-grid">
+    <a class="s-card tone-blue" href="{% url 'cashup_list' %}">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="cashup" %}</span><span class="s-label">Cash-ups done</span><span class="s-go">{% include "icon.html" with name="arrow" %}</span></span>
+      <span class="s-value">{{ cashed_up }} <small>of {{ to_cash_up }}</small></span>
+      <span class="chips"><span class="chip is-ok">{{ balanced }} balanced</span></span>
+    </a>
+    <div class="s-card tone-teal">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="users" %}</span><span class="s-label">Customers paid</span></span>
+      <span class="s-value">{{ customers_today|intcomma }} <small>of {{ active_customers|intcomma }}</small></span>
+      <span class="s-sub">customers in the book</span>
+    </div>
+    <a class="s-card {% if pending %}tone-red{% else %}tone-violet{% endif %}" href="{% url 'approvals' %}">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="check" %}</span><span class="s-label">Approvals waiting</span><span class="s-go">{% include "icon.html" with name="arrow" %}</span></span>
+      <span class="s-value {% if pending %}is-bad{% endif %}">{{ pending|length }}</span>
+      <span class="chips">{% if pending %}<span class="chip is-bad">Needs a second person</span>{% else %}<span class="chip is-ok">Nothing waiting</span>{% endif %}</span>
+    </a>
+    <a class="s-card tone-amber" href="{% url 'day_close' %}">
+      <span class="s-head"><span class="s-icon">{% include "icon.html" with name="lock" %}</span><span class="s-label">Day close</span><span class="s-go">{% include "icon.html" with name="arrow" %}</span></span>
+      <span class="s-value">{% if day_closed %}Closed{% else %}Open{% endif %}</span>
+      <span class="chips">{% if day_closed %}<span class="chip is-ok">Locked {{ day_closed.closed_at|time:"H:i" }}</span>{% else %}<span class="chip is-warn">Close after cash-up</span>{% endif %}</span>
+    </a>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div><h2>Routes today</h2><p>Each small bar is a line, filling as its customers pay.</p></div>
+    <a class="btn btn-secondary btn-sm" href="{% url 'cashup_list' %}">Open cash-up</a>
+  </div>
+  {% if board %}
+  <ul class="route-list">{% for r in board|slice:":6" %}{% include "dashboard/route_row.html" %}{% endfor %}</ul>
+  {% if board|length > 6 %}
+  <details class="route-more">
+    <summary>Show all {{ board|length }} field bankers</summary>
+    <ul class="route-list">{% for r in board|slice:"6:" %}{% include "dashboard/route_row.html" %}{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <div class="bay-key" aria-hidden="true"><span class="bay-l1"><i></i>L1</span><span class="bay-l2"><i></i>L2</span><span class="bay-l3"><i></i>L3</span><span class="bay-l4"><i></i>L4</span><span class="bay-l5"><i></i>L5</span><span class="bay-l6"><i></i>L6</span></div>
+  {% else %}
+  <div class="empty"><span class="tile tile-lg bay-earth">{% include "icon.html" with name="route" %}</span><b>No field bankers yet</b><p>Add field bankers under Staff to see their routes here.</p></div>
+  {% endif %}
+</section>
+
+{% if pending %}
+<section class="card mt-6">
+  <div class="card-head"><div><h2>Needs your approval</h2><p>Nothing is posted until a second person approves.</p></div><a class="btn btn-primary btn-sm" href="{% url 'approvals' %}">Review all</a></div>
+  <ul class="divide-y divide-slate-100">
+    {% for a in pending|slice:":5" %}<li class="flex items-center gap-3 px-5 py-3"><span class="tile tile-sm bay-fire">{% include "icon.html" with name="alert" %}</span><span class="min-w-0"><b class="block truncate">{{ a.summary }}</b><small class="text-slate-500">{{ a.reason }} · by {{ a.maker.display_name }}</small></span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+  <section class="card lg:col-span-2">
+    <div class="card-head"><div><h2>Daily mobilisation</h2><p>{{ history_days }} days from the tracker · GH¢{{ month_total|floatformat:0|intcomma }} · target met on {{ days_hit }} days</p><p class="chart-key"><span class="k-met">Met target</span><span class="k-under">Under target</span><span class="k-target">Daily target</span></p></div></div>
+    <div class="card-body">{% if history_days %}<div class="h-72"><canvas id="historyChart" role="img" aria-label="Daily collections against target"></canvas></div>{% else %}<div class="empty"><span class="tile tile-lg bay-water">{% include "icon.html" with name="chart" %}</span><b>No tracker history yet</b><p>Import the S&amp;L Daily Tracker under Reports to see daily mobilisation against the target.</p></div>{% endif %}</div>
+  </section>
+  <section class="card">
+    <div class="card-head"><div><h2>Top collectors</h2><p>From the tracker history</p></div></div>
+    <ol class="card-body grid gap-3">
+      {% for l in leaders %}
+      <li class="flex items-center gap-3">
+        <span class="tile tile-sm {% cycle 'bay-earth' 'bay-fire' 'bay-water' 'bay-gold' 'bay-pink' 'bay-air' 'bay-green' 'bay-blue' %}"><b class="text-sm">{{ forloop.counter }}</b></span>
+        <span class="flex-1 min-w-0 truncate font-medium">{{ l.tracker_name|title }}</span>
+        <span class="font-semibold tabular">GH¢{{ l.total|floatformat:0|intcomma }}</span>
+      </li>
+      {% empty %}<li class="text-slate-500">Import the S&amp;L tracker under Reports to see leaders.</li>{% endfor %}
+    </ol>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.addEventListener('load', () => {
+    if (!document.getElementById('historyChart')) return;
+    const history = JSON.parse('{{ history_json|escapejs }}');
+    const target = {{ target }};
+    Chart.defaults.font.family = 'DM Sans, system-ui, sans-serif'; if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
+    Chart.defaults.color = '#454D6E';
+    new Chart(document.getElementById('historyChart'), {
+      data: {
+        labels: history.map(h => h.date),
+        datasets: [
+          { type: 'bar', label: 'Collected', data: history.map(h => h.total),
+            backgroundColor: history.map(h => h.total >= target ? '#1F9D55' : '#2639B5'), borderRadius: 6, maxBarThickness: 34 },
+          { type: 'line', label: 'Target', data: history.map(() => target), borderColor: '#B54708',
+            borderDash: [6, 5], borderWidth: 2, pointRadius: 0 }
+        ]
+      },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false },
+        tooltip: { callbacks: { label: c => ' ' + c.dataset.label + ': GH¢' + c.parsed.y.toLocaleString() } } },
+        scales: { y: { ticks: { callback: v => 'GH¢' + (v / 1000) + 'k' }, grid: { color: 'rgba(38,57,181,.08)' }, border: { display: false } },
+                  x: { grid: { display: false } } } }
+    });
+  });
+</script>
+{% endblock %}

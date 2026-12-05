@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Loans · {{ BRAND.SHORT }}{% endblock %}
+{% block content %}
+<div><h1 class="text-2xl font-bold text-slate-900">Loan applications</h1>
+<p class="text-sm text-slate-500">Record a request, then have a different manager make the decision.</p></div>
+
+<section class="mt-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+  <h2 class="font-bold text-slate-900">New application</h2>
+  <form method="post" class="mt-3 grid gap-3 md:grid-cols-2">{% csrf_token %}<input type="hidden" name="action" value="submit">
+    <label class="text-sm font-medium text-slate-700">Customer<select name="customer" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"><option value="">Choose a customer</option>{% for c in customers %}<option value="{{ c.pk }}">{{ c.full_name }} · {{ c.customer_no }}</option>{% endfor %}</select></label>
+    <label class="text-sm font-medium text-slate-700">Amount requested (GH¢)<input name="requested_amount" type="number" min="0.01" max="100000" step="0.01" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
+    <label class="text-sm font-medium text-slate-700">Requested term (months)<input name="term_months" type="number" min="1" max="60" value="1" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
+    <label class="text-sm font-medium text-slate-700">Purpose<input name="purpose" maxlength="500" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="What will the loan be used for?"></label>
+    <div class="md:col-span-2"><button class="rounded-lg bg-brand-700 px-5 py-2.5 font-semibold text-white">Submit for review</button></div>
+  </form>
+</section>
+
+<section class="mt-6 space-y-3"><h2 class="font-bold text-slate-900">Recent applications</h2>
+{% for app in applications %}
+<article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+  <div class="flex flex-wrap items-start justify-between gap-2"><div>
+    <p class="font-semibold text-slate-900">{{ app.customer.full_name }} · GH¢{{ app.requested_amount|floatformat:2 }}</p>
+    <p class="text-xs text-slate-500">{{ app.submitted_at|date:"j M Y, H:i" }} · {{ app.term_months }} month{{ app.term_months|pluralize }} requested · by {{ app.submitted_by.display_name }}</p>
+  </div><span class="rounded-full px-3 py-1 text-xs font-semibold {% if app.status == 'APPROVED' %}bg-brand-50 text-brand-700{% elif app.status == 'DECLINED' %}bg-red-100 text-red-800{% else %}bg-amber-100 text-amber-900{% endif %}">{{ app.get_status_display }}</span></div>
+  <p class="mt-3 text-sm text-slate-700">{{ app.purpose }}</p>
+  {% if app.status == 'APPROVED' %}<p class="mt-2 text-sm font-semibold text-brand-700">Approved: GH¢{{ app.approved_amount|floatformat:2 }}</p>{% endif %}
+  {% if app.decision_note %}<p class="mt-2 text-sm text-slate-600">Decision note: {{ app.decision_note }}</p>{% endif %}
+  {% if app.status == 'PENDING' and user.is_management and app.submitted_by_id != user.id %}
+  <form method="post" class="mt-4 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">{% csrf_token %}<input type="hidden" name="action" value="decide"><input type="hidden" name="application_id" value="{{ app.pk }}">
+    <label class="text-xs font-medium text-slate-600">Approve amount (GH¢)<input name="approved_amount" type="number" min="0.01" max="{{ app.requested_amount }}" step="0.01" value="{{ app.requested_amount }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
+    <label class="text-xs font-medium text-slate-600 sm:col-span-2">Decision note<input name="decision_note" maxlength="500" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Reason or conditions"></label>
+    <div class="flex gap-2 sm:col-span-3"><button name="decision" value="approve" class="rounded-lg bg-brand-700 hover:bg-brand-800 px-4 py-2 text-sm font-semibold text-white">Approve</button><button name="decision" value="decline" class="rounded-lg bg-red-700 hover:bg-red-800 px-4 py-2 text-sm font-semibold text-white">Decline</button></div>
+  </form>
+  {% elif app.status == 'PENDING' and user.is_management and app.submitted_by_id == user.id %}<p class="mt-3 text-xs text-amber-800">Another manager must review this application.</p>{% endif %}
+  {% if app.decided_by %}<p class="mt-2 text-xs text-slate-500">Decision by {{ app.decided_by.display_name }} · {{ app.decided_at|date:"j M Y, H:i" }}</p>{% endif %}
+</article>
+{% empty %}<p class="rounded-2xl border border-slate-100 bg-white p-6 text-center text-sm text-slate-500">No loan applications yet.</p>{% endfor %}
+</section>
+<p class="mt-5 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-900">Approved applications are not disbursed here. FNET must confirm loan rates, fees, repayment schedules, and accounting rules before money can be issued or repayments posted.</p>
+{% endblock %}

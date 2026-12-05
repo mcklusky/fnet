@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Teller · {{ BRAND.NAME }}{% endblock %}
+{% block main_class %}max-w-3xl mx-auto px-4 py-6{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-bold text-slate-900">Teller</h1>
+<p class="text-sm text-slate-500 mb-4">Counter deposits and withdrawals. Find the customer first.</p>
+<form method="get" class="flex gap-2">
+  <label for="q" class="sr-only">Search customers</label>
+  <input id="q" name="q" value="{{ q }}" autofocus placeholder="Name, phone, account or customer number"
+         class="flex-1 rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-brand-500">
+  <button class="rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold px-5">Search</button>
+</form>
+{% if q %}
+<div class="mt-4 bg-white rounded-2xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+  {% for a in accounts %}
+  <a href="{% url 'teller_account' a.pk %}" class="flex items-center justify-between gap-3 px-5 py-3 hover:bg-slate-50">
+    <div class="min-w-0">
+      <p class="font-semibold text-slate-900 truncate">{{ a.customer.full_name }}</p>
+      <p class="text-xs text-slate-500">{{ a.product.name }} · {{ a.account_no }} · {{ a.customer.phone }}</p>
+    </div>
+    <span class="font-semibold text-slate-900 tabular-nums whitespace-nowrap">GH¢{{ a.balance|floatformat:2|intcomma }}</span>
+  </a>
+  {% empty %}
+  <p class="px-5 py-4 text-slate-500">No customer matches “{{ q }}”.</p>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

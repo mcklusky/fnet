@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 640" role="img" aria-label="FNET">
+  <defs>
+    <linearGradient id="fnet-orb" x1="0.3" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#0A9BFB"/>
+      <stop offset="0.45" stop-color="#1468DB"/>
+      <stop offset="1" stop-color="#22259A"/>
+    </linearGradient>
+    <linearGradient id="fnet-rim" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0.2" stop-color="#2BD84A" stop-opacity="0"/>
+      <stop offset="0.55" stop-color="#36E04C"/>
+      <stop offset="1" stop-color="#4CF05A"/>
+    </linearGradient>
+    <path id="fnet-wing-a" d="M94 402C82 292 150 198 286 146C372 115 446 94 502 70C520 102 512 158 450 180C362 212 266 226 198 262C140 294 106 342 94 402Z"/>
+    <path id="fnet-wing-b" d="M96 518C84 416 132 334 240 294C314 268 392 254 448 240C462 276 446 318 390 336C310 362 234 368 182 398C132 426 106 464 96 518Z"/>
+  </defs>
+  <ellipse cx="290" cy="322" rx="270" ry="306" fill="url(#fnet-orb)"/>
+  <use href="#fnet-wing-a" transform="translate(-4 -7)" fill="url(#fnet-rim)"/>
+  <use href="#fnet-wing-b" transform="translate(-4 -6)" fill="url(#fnet-rim)"/>
+  <use href="#fnet-wing-a" fill="#fff"/>
+  <use href="#fnet-wing-b" fill="#fff"/>
+  <path d="M126 572C122 520 148 474 197 442L197 457C170 486 148 526 126 572Z" fill="#fff"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="11">
+    <path d="M191 506V450L237 506V450" stroke="#fff"/>
+    <path d="M191 506V452" stroke="#47E957"/>
+    <path d="M284 506H250V450H286L390 392M250 478H280M332 424V506" stroke="#fff"/>
+    <path d="M332 426V506" stroke="#47E957"/>
+  </g>
+</svg>

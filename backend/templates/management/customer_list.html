@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Customers · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Customers</h1><p>{{ total|intcomma }} customer{{ total|pluralize }}{% if user.is_officer %} on your route{% endif %}. ID numbers are masked; open a customer to see their accounts.</p></div>
+  <a class="btn btn-primary" href="{% url 'register_customer' %}">{% include "icon.html" with name="user-plus" %} Register a customer</a>
+</header>
+
+<form class="filter-bar" method="get">
+  <label class="sr-only" for="cq">Search customers</label><input id="cq" name="q" value="{{ q }}" placeholder="Name, phone, customer or account number" type="search" autofocus>
+  {% if officers %}<label class="sr-only" for="cof">Field banker</label><select id="cof" name="officer" onchange="this.form.submit()"><option value="">All field bankers</option>{% for o in officers %}<option value="{{ o.pk }}" {% if officer == o.pk|stringformat:'s' %}selected{% endif %}>{{ o.display_name }}</option>{% endfor %}</select>{% endif %}
+  <label class="sr-only" for="cline">Line</label><select id="cline" name="line" onchange="this.form.submit()"><option value="">All lines</option>{% for l in lines %}<option value="{{ l }}" {% if line == l|stringformat:'s' %}selected{% endif %}>Line {{ l }}</option>{% endfor %}</select>
+  <button class="btn btn-secondary">Search</button>
+</form>
+
+<section class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Customer</th><th>Phone</th><th>ID</th><th>Field banker</th><th>Line</th><th class="text-right">Balance</th></tr></thead>
+    <tbody>
+    {% for c in page %}
+      <tr>
+        <td><a class="cust-cell" href="{% url 'customer_detail' c.pk %}"><span class="avatar bay-l{{ c.line }}">{{ c.initials }}</span><span class="min-w-0"><b>{{ c.full_name }}</b><small>{{ c.customer_no }}{% if c.area %} · {{ c.area }}{% endif %}</small></span></a></td>
+        <td class="tabular">{{ c.phone }}</td>
+        <td class="tabular">{{ c.masked_id|default:"—" }}</td>
+        <td>{{ c.officer.display_name }}</td>
+        <td>L{{ c.line }}</td>
+        <td class="text-right tabular">GH¢{{ c.balance|default:0|floatformat:2|intcomma }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6"><div class="empty"><span class="tile tile-lg bay-earth">{% include "icon.html" with name="users" %}</span><b>No customers found</b><p>{% if q %}Try another name or number.{% else %}Register the first customer to see them here.{% endif %}</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?q={{ q|urlencode }}&officer={{ officer }}&line={{ line }}&page={{ page.previous_page_number }}">{% include "icon.html" with name="back" %} Previous</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?q={{ q|urlencode }}&officer={{ officer }}&line={{ line }}&page={{ page.next_page_number }}">Next {% include "icon.html" with name="next" %}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

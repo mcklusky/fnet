@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Account statement · {{ BRAND.SHORT }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-3 print:hidden"><div><h1 class="text-2xl font-bold text-slate-900">Statement</h1>
+  <p class="text-sm text-slate-500">{{ customer.full_name }} · {{ account.account_no }} · {{ account.product.name }}</p></div>
+  <a href="{% url 'customer_detail' customer.pk %}" class="link-action text-sm font-semibold text-brand-700">Back to customer</a></div>
+
+<form method="get" class="mt-5 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm print:hidden">
+  <label class="text-xs font-medium text-slate-600">Account<select name="account" class="mt-1 block min-w-48 rounded-lg border border-slate-300 bg-white px-3 py-2">{% for a in accounts %}<option value="{{ a.pk }}" {% if account.pk == a.pk %}selected{% endif %}>{{ a.account_no }} · {{ a.product.name }}</option>{% endfor %}</select></label>
+  <label class="text-xs font-medium text-slate-600">From<input type="date" name="from" value="{{ from_day|date:'Y-m-d' }}" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2"></label>
+  <label class="text-xs font-medium text-slate-600">To<input type="date" name="to" value="{{ to_day|date:'Y-m-d' }}" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2"></label>
+  <button class="rounded-lg border border-brand-200 bg-white text-brand-700 hover:bg-brand-50 px-4 py-2 text-sm font-semibold">Apply</button>
+  <a href="?account={{ account.pk }}&from={{ from_day|date:'Y-m-d' }}&to={{ to_day|date:'Y-m-d' }}&format=xlsx" class="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white">Download Excel</a>
+  <button type="button" onclick="window.print()" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">Print</button>
+</form>
+
+<div class="mt-5 grid gap-3 sm:grid-cols-3"><div class="rounded-2xl border border-slate-100 bg-white p-4"><p class="text-xs text-slate-500">Opening balance</p><p class="text-xl font-bold">GH¢{{ opening|floatformat:2|intcomma }}</p></div><div class="rounded-2xl border border-slate-100 bg-white p-4"><p class="text-xs text-slate-500">Entries</p><p class="text-xl font-bold">{{ rows|length }}</p></div><div class="rounded-2xl border border-slate-100 bg-white p-4"><p class="text-xs text-slate-500">Closing balance</p><p class="text-xl font-bold text-brand-700">GH¢{{ closing|floatformat:2|intcomma }}</p></div></div>
+<div class="mt-5 overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-sm"><table class="w-full text-sm"><thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Date</th><th class="px-4 py-3">Entry</th><th class="px-4 py-3">Method</th><th class="px-4 py-3">Reference</th><th class="px-4 py-3 text-right">In</th><th class="px-4 py-3 text-right">Out</th><th class="px-4 py-3 text-right">Balance</th></tr></thead><tbody class="divide-y divide-slate-100">
+{% for row in rows %}{% with t=row.txn %}<tr><td class="px-4 py-3 whitespace-nowrap">{{ t.business_date|date:"d M Y" }}</td><td class="px-4 py-3">{{ t.get_kind_display }}</td><td class="px-4 py-3">{{ t.get_method_display }}</td><td class="px-4 py-3 font-mono text-xs">{{ t.client_ref|stringformat:"s"|slice:":8"|upper }}</td><td class="px-4 py-3 text-right">{% if t.amount > 0 %}GH¢{{ t.amount|floatformat:2|intcomma }}{% endif %}</td><td class="px-4 py-3 text-right">{% if t.amount < 0 %}GH¢{{ t.amount|floatformat:2|cut:"-"|intcomma }}{% endif %}</td><td class="px-4 py-3 text-right font-semibold">GH¢{{ row.balance|floatformat:2|intcomma }}</td></tr>{% endwith %}
+{% empty %}<tr><td colspan="7" class="px-4 py-10 text-center text-slate-500">No transactions in this date range.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

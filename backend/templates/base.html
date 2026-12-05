@@ -1,0 +1,403 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFDF8">
+  <meta name="description" content="{{ BRAND.NAME }}: field collections, teller, cash-up and reports.">
+  <title>{% block title %}{{ BRAND.NAME }}{% endblock %}</title>
+  <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
+  <link rel="icon" href="{% static 'img/favicon.ico' %}" sizes="48x48">
+  <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FNET Susu">
+  <meta name="application-name" content="FNET Susu">
+  <link rel="preload" href="{% static 'fonts/dm-sans-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/manrope-latin-800-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'css/fnet.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ui.css' %}">
+  <script>
+    /* Welcome screen: once per visit (session); shorter for people who have seen it before; never with reduced motion. */
+    (function () { try { var d = document.documentElement, s = sessionStorage;
+      if (!s.getItem('fnet-welcomed') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        d.classList.add('welcome'); if (!localStorage.getItem('fnet-intro-seen')) d.classList.add('welcome-first');
+        localStorage.setItem('fnet-intro-seen', '1'); }
+      s.setItem('fnet-welcomed', '1'); } catch (e) {} })();
+    /* One popup at a time: every menu, popover, drawer and the chat panel listens for fnet:open and closes itself if it is not the one opening. */
+    window.fnetOpen = id => document.dispatchEvent(new CustomEvent('fnet:open', { detail: id }));
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body class="app-shell">
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-mark"><svg class="splash-ring" viewBox="0 0 140 140"><circle cx="70" cy="70" r="66"/></svg><img src="{% static 'img/logo-256.png' %}" alt="" width="87" height="96"></div>
+    <b class="splash-name">{{ BRAND.NAME }}</b>
+    <span class="splash-tag">{{ BRAND.TAGLINE }}</span>
+  </div>
+  {% if user.is_authenticated %}
+  {% with u=request.resolver_match.url_name %}
+  <div class="app-layout">
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Main navigation">
+      <a class="sidebar-brand" href="/"><img src="{% static 'img/fnet-logo.png' %}" alt=""><span>FNET Susu<small>Enterprise</small></span></a>
+      <nav class="sidebar-nav">
+        <p class="nav-label">Workspace</p>
+        {% if user.is_management %}<a class="side-link {% if u == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon">{% include "icon.html" with name="home" %}</span>Overview</a>{% endif %}
+        {% if user.is_officer %}<a class="side-link {% if 'field' in u %}active{% endif %}" href="{% url 'field_home' %}"><span class="nav-icon">{% include "icon.html" with name="route" %}</span>My route</a>{% endif %}
+        {% if user.is_cashier %}<p class="nav-label">Operations</p>
+        <a class="side-link {% if 'cashup' in u %}active{% endif %}" href="{% url 'cashup_list' %}"><span class="nav-icon">{% include "icon.html" with name="cashup" %}</span>Cash-up</a>
+        <a class="side-link {% if 'teller' in u %}active{% endif %}" href="{% url 'teller' %}"><span class="nav-icon">{% include "icon.html" with name="teller" %}</span>Teller</a>
+        <a class="side-link {% if u == 'cash_report' %}active{% endif %}" href="{% url 'cash_report' %}"><span class="nav-icon">{% include "icon.html" with name="safe" %}</span>Cash position</a>{% endif %}
+        {% if user.is_cashier or user.is_officer %}<p class="nav-label">Customers</p>
+        <a class="side-link {% if u == 'register_customer' %}active{% endif %}" href="{% url 'register_customer' %}"><span class="nav-icon">{% include "icon.html" with name="user-plus" %}</span>Register customer</a>
+        <a class="side-link {% if u == 'registrations' %}active{% endif %}" href="{% url 'registrations' %}"><span class="nav-icon">{% include "icon.html" with name="id" %}</span>Registrations</a>
+        <a class="side-link {% if u == 'customer_list' %}active{% endif %}" href="{% url 'customer_list' %}"><span class="nav-icon">{% include "icon.html" with name="users" %}</span>Customers</a>
+        <a class="side-link {% if u == 'complaints' %}active{% endif %}" href="{% url 'complaints' %}"><span class="nav-icon">{% include "icon.html" with name="message" %}</span>Complaints</a>{% endif %}
+        {% if user.is_management %}<p class="nav-label">Controls</p>
+        <a class="side-link {% if u == 'approvals' %}active{% endif %}" href="{% url 'approvals' %}"><span class="nav-icon">{% include "icon.html" with name="check" %}</span>Approvals</a>
+        <a class="side-link {% if u == 'day_close' %}active{% endif %}" href="{% url 'day_close' %}"><span class="nav-icon">{% include "icon.html" with name="lock" %}</span>Day close</a>
+        <a class="side-link {% if u == 'oversight' %}active{% endif %}" href="{% url 'oversight' %}"><span class="nav-icon">{% include "icon.html" with name="eye" %}</span>Oversight</a>
+        <p class="nav-label">Management</p>
+        <a class="side-link {% if 'staff_' in u %}active{% endif %}" href="{% url 'staff_list' %}"><span class="nav-icon">{% include "icon.html" with name="users" %}</span>Staff</a>
+        {% if user.role == 'CEO' %}<a class="side-link {% if u == 'audit_log' %}active{% endif %}" href="{% url 'audit_log' %}"><span class="nav-icon">{% include "icon.html" with name="shield" %}</span>Audit log</a>
+        <a class="side-link {% if u == 'mgmt_settings' %}active{% endif %}" href="{% url 'mgmt_settings' %}"><span class="nav-icon">{% include "icon.html" with name="settings" %}</span>Settings</a>{% endif %}{% endif %}
+        {% if user.is_cashier %}<p class="nav-label">Reports</p>
+        <a class="side-link {% if u == 'tracker' %}active{% endif %}" href="{% url 'tracker' %}"><span class="nav-icon">{% include "icon.html" with name="file" %}</span>S&amp;L Daily Tracker</a>
+        <a class="side-link {% if u == 'commissions' %}active{% endif %}" href="{% url 'commissions' %}"><span class="nav-icon">{% include "icon.html" with name="percent" %}</span>Commission</a>
+        <a class="side-link {% if u == 'loans' %}active{% endif %}" href="{% url 'loans' %}"><span class="nav-icon">{% include "icon.html" with name="loan" %}</span>Loan applications</a>{% endif %}
+        <p class="nav-label">Team</p>
+        <a class="side-link {% if u == 'team_chat' %}active{% endif %}" href="{% url 'team_chat' %}"><span class="nav-icon">{% include "icon.html" with name="message" %}</span>Team chat</a>
+        <a class="side-link {% if u == 'profile' %}active{% endif %}" href="{% url 'profile' %}"><span class="nav-icon">{% include "icon.html" with name="users" %}</span>My profile</a>
+        {% if user.is_superuser %}<a class="side-link" href="{% url 'admin:index' %}"><span class="nav-icon">{% include "icon.html" with name="settings" %}</span>Back office</a>{% endif %}
+      </nav>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim" aria-hidden="true"></div>
+    <div class="app-main-column">
+      <header class="app-topbar print:hidden">
+        <button class="topbar-icon-button menu-btn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">{% include "icon.html" with name="menu" %}</button>
+        <a class="topbar-brand" href="/"><img src="{% static 'img/fnet-logo.png' %}" alt="FNET"><span>FNET Susu</span></a>
+        <nav class="topbar-title breadcrumbs" aria-label="Breadcrumb"><span>FNET Susu</span><i>/</i><b>{{ PAGE_NAME }}</b></nav>
+        {% if user.is_cashier or user.is_officer %}<form class="top-search" role="search" method="get" action="{% if user.is_officer %}{% url 'field_home' %}{% else %}{% url 'teller' %}{% endif %}">
+          <label class="sr-only" for="top-q">Search customers</label>{% include "icon.html" with name="search" %}
+          <input id="top-q" name="q" placeholder="Search customers, phone or account…" autocomplete="off"><kbd>/</kbd></form>{% endif %}
+        <div class="topbar-account">
+          
+          <div class="topbar-tools">
+            <button class="topbar-icon-button" id="money-toggle" type="button" aria-pressed="false" aria-label="Hide amounts" title="Hide amounts on screen"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="eye-open" d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle class="eye-open" cx="12" cy="12" r="3"/><path class="eye-shut" d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button>
+            <button class="topbar-icon-button chat-top" id="top-chat-open" type="button" aria-label="Open team chat" title="Team chat">{% include "icon.html" with name="message" %}</button>
+            <div class="notification-menu" id="notification-menu" data-url="{% url 'alerts_summary' %}">
+              <button class="topbar-icon-button notification-trigger" id="notification-trigger" type="button" aria-label="Notifications" aria-expanded="false" title="Notifications"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-count" id="notification-count" hidden></span></button>
+              <section class="notification-popover" id="notification-popover" aria-label="Notifications" hidden><header><b>Notifications</b><small>Items needing attention</small></header><div class="notification-items" id="notification-items"><p class="notification-empty">Loading notifications…</p></div><footer>Items clear when the task is done.</footer></section>
+            </div>
+            {% if user.is_cashier %}<details class="reports-menu" id="reports-menu"><summary class="topbar-icon-button" title="Reports">{% include "icon.html" with name="chart" %}<span class="reports-label">Reports</span></summary><div class="reports-popover">
+              <a href="{% url 'tracker' %}"><span class="tile tile-sm bay-green">{% include "icon.html" with name="file" %}</span><span><b>S&amp;L Daily Tracker</b><small>Excel workbook from the ledger</small></span></a>
+              <a href="{% url 'cash_report' %}"><span class="tile tile-sm bay-gold">{% include "icon.html" with name="safe" %}</span><span><b>Cash position</b><small>Office cash and the cash cap</small></span></a>
+              <a href="{% url 'commissions' %}"><span class="tile tile-sm bay-pink">{% include "icon.html" with name="percent" %}</span><span><b>Commission</b><small>Officer collection estimate</small></span></a>
+              {% if user.is_management %}<a href="{% url 'day_close' %}"><span class="tile tile-sm bay-black">{% include "icon.html" with name="lock" %}</span><span><b>Day close</b><small>Reconcile and lock today</small></span></a>{% endif %}
+            </div></details>{% endif %}
+          </div>
+          <details class="profile-menu" id="profile-menu"><summary class="topbar-chip" title="Your account"><span class="topbar-avatar">{% include "staff/avatar.html" with person=user %}</span><span class="topbar-user"><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.get_role_display }}</small></span><svg class="ico chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="profile-popover">
+              <div class="profile-popover-head"><span class="pp-avatar">{% include "staff/avatar.html" with person=user %}</span><span><b>{{ user.get_full_name|default:user.username }}</b><small>@{{ user.username }}</small><em>{{ user.get_role_display }} · {{ user.team.name|default:"Main office" }}</em></span></div>
+              <div class="pp-items">
+                <a href="{% url 'profile' %}"><span class="pp-ico tone-blue">{% include "icon.html" with name="users" %}</span>My profile</a>
+                <a href="{% url 'password_change' %}"><span class="pp-ico tone-amber">{% include "icon.html" with name="lock" %}</span>Change password</a>
+                <a href="{% url 'team_chat' %}"><span class="pp-ico tone-green">{% include "icon.html" with name="message" %}</span>Messages</a>
+                <button type="button" data-install><span class="pp-ico tone-sky">{% include "icon.html" with name="phone" %}</span>Install the app</button>
+                {% if user.is_superuser %}<a href="{% url 'admin:index' %}"><span class="pp-ico tone-violet">{% include "icon.html" with name="settings" %}</span>Back office</a>{% endif %}
+              </div>
+              <form method="post" action="{% url 'logout' %}" class="pp-signout">{% csrf_token %}<button><span class="pp-ico tone-red">{% include "icon.html" with name="logout" %}</span>Sign out</button></form>
+            </div></details>
+        </div>
+      </header>
+
+      <nav class="bottom-bar print:hidden" aria-label="Quick navigation">
+        {% if user.is_officer %}
+        <a href="{% url 'field_home' %}" class="{% if 'field' in u %}active{% endif %}">{% include "icon.html" with name="route" %}Route</a>
+        <a href="{% url 'registrations' %}" class="{% if u == 'registrations' %}active{% endif %}">{% include "icon.html" with name="user-plus" %}Customer</a>
+        <a href="{% url 'complaints' %}" class="{% if u == 'complaints' %}active{% endif %}">{% include "icon.html" with name="message" %}Complaints</a>
+        {% elif user.is_management %}
+        <a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}">{% include "icon.html" with name="home" %}Overview</a>
+        <a href="{% url 'approvals' %}" class="{% if u == 'approvals' %}active{% endif %}">{% include "icon.html" with name="check" %}Approvals</a>
+        <a href="{% url 'cash_report' %}" class="{% if u == 'cash_report' %}active{% endif %}">{% include "icon.html" with name="safe" %}Cash</a>
+        {% else %}
+        <a href="{% url 'cashup_list' %}" class="{% if 'cashup' in u %}active{% endif %}">{% include "icon.html" with name="cashup" %}Cash-up</a>
+        <a href="{% url 'teller' %}" class="{% if 'teller' in u %}active{% endif %}">{% include "icon.html" with name="teller" %}Teller</a>
+        <a href="{% url 'cash_report' %}" class="{% if u == 'cash_report' %}active{% endif %}">{% include "icon.html" with name="safe" %}Cash</a>
+        {% endif %}
+        <button type="button" data-open-menu>{% include "icon.html" with name="menu" %}More</button>
+      </nav>
+  {% endwith %}
+  {% endif %}
+  {% if user.is_authenticated %}
+  <div class="chat-widget" id="chat-widget" data-updates-url="{% url 'team_chat_updates' %}" data-send-url="{% url 'team_chat_send' %}">
+    <section class="chat-widget-panel" id="chat-widget-panel" aria-label="FNET team chat" hidden>
+      <header class="chat-widget-header"><span class="chat-widget-mark">{% include "icon.html" with name="message" %}</span><div><b>Team chat</b><small>FNET workspace</small></div><a href="{% url 'team_chat' %}" title="Open full chat" aria-label="Open full chat">{% include "icon.html" with name="arrow" %}</a><button type="button" id="chat-widget-close" aria-label="Close chat" title="Close">{% include "icon.html" with name="close" %}</button></header>
+      <div class="chat-widget-messages" id="chat-widget-messages" data-last-id="0" aria-live="polite"><p class="chat-widget-loading">Loading conversation…</p></div>
+      <form class="chat-widget-compose" id="chat-widget-form">{% csrf_token %}<label class="sr-only" for="chat-widget-input">Write a message</label><textarea id="chat-widget-input" name="body" maxlength="1000" rows="2" placeholder="Message the team…" required></textarea><button type="submit" aria-label="Send message">{% include "icon.html" with name="message" %}</button></form>
+    </section>
+    <button class="chat-widget-launcher" id="chat-widget-launcher" type="button" aria-label="Open team chat" aria-expanded="false">{% include "icon.html" with name="message" %}<span>Chat</span></button>
+  </div>
+  <script>
+    (() => {
+      const widget = document.getElementById('chat-widget');
+      const panel = document.getElementById('chat-widget-panel');
+      const launcher = document.getElementById('chat-widget-launcher');
+      const close = document.getElementById('chat-widget-close');
+      const list = document.getElementById('chat-widget-messages');
+      const form = document.getElementById('chat-widget-form');
+      const input = document.getElementById('chat-widget-input');
+      const topChat = document.getElementById('top-chat-open');
+      if (!widget) return;
+      const appendMessage = message => {
+        list.querySelector('.chat-widget-loading,.chat-widget-empty')?.remove();
+        const row = document.createElement('article'); row.className = `chat-widget-message${message.own ? ' own' : ''}`;
+        const meta = document.createElement('div'); meta.className = 'chat-widget-meta';
+        const author = document.createElement('b'); author.textContent = message.author;
+        const time = document.createElement('time'); time.textContent = message.created_at;
+        meta.append(author, time);
+        const body = document.createElement('p'); body.textContent = message.body;
+        row.append(meta, body); list.append(row);
+      };
+      const syncMessages = async () => {
+        const response = await fetch(`${widget.dataset.updatesUrl}?after=${list.dataset.lastId}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) return;
+        const data = await response.json();
+        list.querySelector('.chat-widget-loading')?.remove();
+        for (const message of data.messages) { appendMessage(message); list.dataset.lastId = message.id; }
+        if (list.dataset.lastId === '0' && !list.querySelector('.chat-widget-empty')) {
+          const empty = document.createElement('p'); empty.className = 'chat-widget-empty'; empty.textContent = 'No messages yet. Say hello to the team.'; list.append(empty);
+        }
+        if (data.messages.length) list.scrollTop = list.scrollHeight;
+      };
+      const hide = () => { panel.hidden = true; launcher.setAttribute('aria-expanded', 'false'); topChat?.setAttribute('aria-expanded', 'false'); };
+      const show = () => { window.fnetOpen('chat'); panel.hidden = false; launcher.setAttribute('aria-expanded', 'true'); topChat?.setAttribute('aria-expanded', 'true'); syncMessages().catch(() => {}); input.focus(); };
+      launcher.addEventListener('click', show);
+      topChat?.addEventListener('click', () => (panel.hidden ? show() : hide()));
+      close.addEventListener('click', () => { hide(); launcher.focus(); });
+      document.addEventListener('fnet:open', e => { if (e.detail !== 'chat' && !panel.hidden) hide(); });
+      window.setInterval(() => { if (!panel.hidden) syncMessages().catch(() => {}); }, 8000);
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const response = await fetch(widget.dataset.sendUrl, { method: 'POST', body: new FormData(form), headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (response.ok) { form.reset(); await syncMessages(); input.focus(); }
+      });
+    })();
+  </script>
+  <script>
+    (() => {
+      const menu = document.getElementById('notification-menu');
+      const trigger = document.getElementById('notification-trigger');
+      const popover = document.getElementById('notification-popover');
+      const items = document.getElementById('notification-items');
+      const count = document.getElementById('notification-count');
+      if (!menu) return;
+      const load = async () => {
+        try {
+          const response = await fetch(menu.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+          if (!response.ok) return;
+          const data = await response.json();
+          count.hidden = !data.count;
+          count.textContent = data.count > 99 ? '99+' : data.count;
+          trigger.setAttribute('aria-label', data.count ? `Notifications: ${data.count} need attention` : 'Notifications');
+          items.replaceChildren();
+          if (!data.items.length) { const empty = document.createElement('p'); empty.className = 'notification-empty'; empty.textContent = 'All clear. Nothing needs attention right now.'; items.append(empty); return; }
+          for (const item of data.items) {
+            const link = document.createElement('a'); link.className = `notification-item level-${item.level}`; link.href = item.url;
+            const marker = document.createElement('span'); marker.className = 'notification-marker'; marker.setAttribute('aria-hidden', 'true');
+            const copy = document.createElement('span'); copy.className = 'notification-copy';
+            const title = document.createElement('b'); title.textContent = item.title;
+            const detail = document.createElement('small'); detail.textContent = item.detail;
+            copy.append(title, detail); link.append(marker, copy); items.append(link);
+          }
+        } catch (_) { /* Leave the last loaded notification summary visible when offline. */ }
+      };
+      const hide = () => { popover.hidden = true; trigger.setAttribute('aria-expanded', 'false'); };
+      trigger.addEventListener('click', () => { if (!popover.hidden) return hide(); window.fnetOpen('notif'); popover.hidden = false; trigger.setAttribute('aria-expanded', 'true'); load(); });
+      document.addEventListener('fnet:open', e => { if (e.detail !== 'notif') hide(); });
+      popover.addEventListener('click', e => { if (e.target.closest('a')) hide(); });
+      load();
+      window.setInterval(() => { if (document.visibilityState === 'visible') load(); }, 45000);
+    })();
+  </script>
+  {% endif %}
+
+  {% if messages %}
+  <div class="app-messages" role="status">
+    {% for m in messages %}<div class="flash flash-{% if m.tags == 'success' %}success{% elif m.tags == 'warning' %}warning{% else %}error{% endif %}">{% if m.tags == 'success' %}{% include "icon.html" with name="ok" %}{% else %}{% include "icon.html" with name="alert" %}{% endif %}<span>{{ m }}</span></div>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if user.is_authenticated %}
+  <header class="print-letterhead" aria-hidden="true">
+    <div class="lh-band">
+      <img src="{% static 'img/fnet-logo.png' %}" alt="">
+      <div class="lh-org"><b>{{ BRAND.NAME }}</b><span>Lashibi, Accra{% if BRAND.PHONE %} · {{ BRAND.PHONE }}{% endif %}</span></div>
+      <div class="lh-doc"><b>{{ PAGE_NAME }}</b><span>Printed {% now "D j M Y, H:i" %} by {{ user.display_name }}</span></div>
+    </div>
+  </header>
+  {% endif %}
+  <main class="site-main {% block main_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+  {% if user.is_authenticated %}<footer class="print-foot" aria-hidden="true"><b>{{ BRAND.NAME }}</b> · {{ BRAND.TAGLINE }} · Internal record. Keep it safe.</footer>
+  <footer class="app-footer print:hidden">{{ BRAND.NAME }} · Lashibi, Accra · Powered by Cloud6 Fintech</footer>{% endif %}
+  {% if user.is_authenticated and not user.is_officer %}
+  <dialog class="idle-dialog" id="idle-dialog" aria-labelledby="idle-title" data-minutes="{{ BRAND.IDLE_MINUTES }}">
+    <span class="tile bay-gold">{% include "icon.html" with name="lock" %}</span>
+    <h2 id="idle-title">Still there?</h2>
+    <p>This screen has been idle. To protect customer money, you will be signed out in <b id="idle-left">60</b> seconds.</p>
+    <form method="post" action="{% url 'logout' %}" id="idle-logout">{% csrf_token %}<input type="hidden" name="next" value="{% url 'login' %}?idle=1"></form>
+    <div class="idle-actions"><button class="btn btn-secondary" type="submit" form="idle-logout">Sign out now</button><button class="btn btn-primary" type="button" id="idle-stay" autofocus>Stay signed in</button></div>
+  </dialog>
+  {% endif %}
+  <div class="net-status" id="net-status" role="status" hidden>{% include "icon.html" with name="alert" %}<span><b>You are offline.</b> Figures on screen may be out of date.{% if user.is_officer %} Payments you record stay on this phone until FNET receives them.{% endif %}</span></div>
+  <div class="update-toast" id="update-toast" role="status" hidden>
+    <img src="{% static 'img/logo-256.png' %}" alt="" width="29" height="32">
+    <span><b>A new version is ready</b><small>Finish what you are doing, then update.</small></span>
+    <button class="btn btn-ghost btn-sm" type="button" id="update-later">Later</button>
+    <button class="btn btn-primary btn-sm" type="button" id="update-now">Update</button>
+  </div>
+  <div class="nav-loader" id="nav-loader" role="status" hidden><span class="brand-loader" aria-hidden="true"><img src="{% static 'img/logo-256.png' %}" alt=""></span>Loading…</div>
+  <dialog class="install-sheet" id="install-sheet" aria-labelledby="install-title">
+    <div class="is-head">
+      <img src="{% static 'img/logo-256.png' %}" alt="" width="44" height="48">
+      <div><h2 id="install-title">Install FNET Susu</h2><p>{{ BRAND.TAGLINE }}</p></div>
+      <button class="is-close" type="button" data-install-close aria-label="Close">{% include "icon.html" with name="close" %}</button>
+    </div>
+    <ul class="is-perks">
+      <li>{% include "icon.html" with name="phone" %}Opens full screen from your home screen or desktop</li>
+      <li>{% include "icon.html" with name="ok" %}Starts fast, even on a weak network</li>
+      <li>{% include "icon.html" with name="route" %}Field bankers can record payments with no network; they send when the phone reconnects</li>
+    </ul>
+    <div class="only-prompt"><button class="btn btn-primary btn-lg btn-block" type="button" id="install-go">{% include "icon.html" with name="phone" %} Install app</button></div>
+    <div class="only-ios"><ol class="is-steps">
+      <li>Tap <b>Share</b> <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-label="Share icon"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> in Safari's toolbar.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. FNET Susu appears on your home screen.</li></ol>
+      <p class="is-note">On iPhone and iPad this works in Safari. If you are in another browser, open this page in Safari first.</p></div>
+    <div class="only-mac"><ol class="is-steps"><li>In Safari's menu bar choose <b>File</b> › <b>Add to Dock…</b></li><li>Click <b>Add</b>. FNET Susu opens from the Dock like any app.</li></ol></div>
+    <div class="only-menu"><ul class="is-steps is-plain">
+      <li><b>Chrome or Edge on a computer:</b> click the install icon in the address bar, or the menu › <b>Install FNET Susu</b>.</li>
+      <li><b>Chrome on Android:</b> menu ⋮ › <b>Install app</b> or <b>Add to Home screen</b>.</li>
+      <li><b>iPhone or iPad:</b> open this page in Safari, tap Share › <b>Add to Home Screen</b>.</li>
+      <li><b>Firefox:</b> open this page in Chrome, Edge or Safari to install it.</li></ul></div>
+    <p class="only-installed is-note">FNET Susu is already installed. Open it from your home screen, Dock or Start menu.</p>
+    <div class="is-actions"><button class="btn btn-ghost" type="button" data-install-later>Not now</button></div>
+  </dialog>
+  <script src="{% static 'js/pwa.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+  {% if user.is_authenticated %}</div></div>{% endif %}
+  <script>
+    (() => {
+      const body = document.body, btn = document.getElementById('menu-btn');
+      const setNav = open => { if (open) window.fnetOpen('nav'); body.classList.toggle('nav-open', open); btn?.setAttribute('aria-expanded', String(open)); };
+      document.querySelectorAll('#menu-btn,[data-open-menu]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); setNav(!body.classList.contains('nav-open')); }));
+      document.getElementById('nav-scrim')?.addEventListener('click', () => setNav(false));
+      document.querySelectorAll('.side-link').forEach(a => a.addEventListener('click', () => setNav(false)));
+      document.addEventListener('fnet:open', e => { if (e.detail !== 'nav' && body.classList.contains('nav-open')) { body.classList.remove('nav-open'); btn?.setAttribute('aria-expanded', 'false'); } });
+      // dropdown menus (details): one open at a time, close on choice, outside click or Escape
+      const menus = [...document.querySelectorAll('details.reports-menu, details.profile-menu')];
+      menus.forEach(m => {
+        m.addEventListener('toggle', () => { if (m.open) window.fnetOpen(m.id); });
+        m.querySelector('summary')?.setAttribute('aria-haspopup', 'menu');
+        m.addEventListener('click', e => { if (e.target.closest('.reports-popover a, .profile-popover a, .profile-popover button:not([type=submit])')) m.open = false; });
+      });
+      document.addEventListener('fnet:open', e => menus.forEach(m => { if (m.id !== e.detail && m.open) m.open = false; }));
+      document.addEventListener('click', e => {
+        if (!e.target.closest('.reports-menu, .profile-menu, .notification-menu, .chat-widget, #top-chat-open')) {
+          menus.forEach(m => { m.open = false; });
+          const pop = document.getElementById('notification-popover');
+          if (pop && !pop.hidden) { pop.hidden = true; document.getElementById('notification-trigger')?.setAttribute('aria-expanded', 'false'); }
+        }
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const openMenu = menus.find(m => m.open);
+        window.fnetOpen('none');
+        openMenu?.querySelector('summary')?.focus();
+      });
+      // privacy: blur amounts for counters in a busy banking hall; remembered per device
+      const mt = document.getElementById('money-toggle');
+      const setMask = on => { body.classList.toggle('hide-money', on); mt?.setAttribute('aria-pressed', String(on)); mt?.setAttribute('aria-label', on ? 'Show amounts' : 'Hide amounts'); };
+      setMask(localStorage.getItem('fnet-hide-money') === '1');
+      mt?.addEventListener('click', () => { const on = !body.classList.contains('hide-money'); localStorage.setItem('fnet-hide-money', on ? '1' : '0'); setMask(on); });
+      // money forms post once: a second tap while the first is in flight is ignored (the server is idempotent too)
+      document.addEventListener('submit', e => {
+        const f = e.target;
+        if (e.defaultPrevented || (f.method || '').toLowerCase() !== 'post') return;
+        if (f.dataset.busy) { e.preventDefault(); return; }
+        f.dataset.busy = '1';
+        (e.submitter || f.querySelector('[type=submit],button:not([type])'))?.classList.add('is-busy');
+      });
+      window.addEventListener('pageshow', () => document.querySelectorAll('form[data-busy]').forEach(f => { delete f.dataset.busy; f.querySelectorAll('.is-busy').forEach(b => b.classList.remove('is-busy')); }));
+      // sortable tables: click a column heading; amounts sort as numbers
+      const cellVal = td => { const t = (td?.innerText || '').trim(), n = t.replace(/GH¢|,|%|\s/g, ''); return n !== '' && !isNaN(n) ? Number(n) : t.toLowerCase(); };
+      document.querySelectorAll('.site-main table').forEach(table => {
+        const tb = table.tBodies[0], heads = table.tHead?.rows[0]?.cells;
+        if (!tb || !heads || tb.rows.length < 3) return;
+        if (tb.rows.length >= 8) {  // long tables get a quick filter
+          const bar = document.createElement('div'); bar.className = 'table-filter';
+          bar.innerHTML = '<input type="search" placeholder="Filter rows…" aria-label="Filter rows in this table"><small aria-live="polite"></small>';
+          const scope = table.closest('.table-panel, .card, .overflow-x-auto') || table; scope.parentNode.insertBefore(bar, scope);
+          const [inp, count] = bar.children, rows = [...tb.rows];
+          inp.addEventListener('input', () => {
+            const q = inp.value.trim().toLowerCase(); let n = 0;
+            rows.forEach(r => { const hit = !q || r.innerText.toLowerCase().includes(q); r.hidden = !hit; n += hit; });
+            count.textContent = q ? `${n} of ${rows.length} rows` : '';
+          });
+        }
+        [...heads].forEach((th, i) => {
+          if (!th.textContent.trim()) return;
+          th.classList.add('is-sortable'); th.tabIndex = 0; th.setAttribute('aria-sort', 'none');
+          const sort = () => {
+            const dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+            [...heads].forEach(h => h.hasAttribute('aria-sort') && h.setAttribute('aria-sort', 'none'));
+            th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+            [...tb.rows].filter(r => r.cells.length === heads.length)
+              .sort((a, b) => { const x = cellVal(a.cells[i]), y = cellVal(b.cells[i]); return (x > y ? 1 : x < y ? -1 : 0) * dir; })
+              .forEach(r => tb.appendChild(r));
+          };
+          th.addEventListener('click', sort);
+          th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sort(); } });
+        });
+      });
+      // headline amounts count up once on load
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('[data-count]').forEach(el => {
+        const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!node) return;
+        const m = node.textContent.match(/^(\D*)([\d,]+(?:\.(\d+))?)(.*)$/s); if (!m) return;
+        const end = Number(m[2].replace(/,/g, '')), dp = (m[3] || '').length, t0 = performance.now();
+        const fmt = v => m[1] + v.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp }) + m[4];
+        const step = t => { const p = Math.min(1, (t - t0) / 700), k = 1 - Math.pow(1 - p, 3); node.textContent = fmt(end * k); if (p < 1) requestAnimationFrame(step); };
+        if (end > 0) requestAnimationFrame(step);
+      });
+      // idle sign-out for shared office screens (field phones are exempt: they work offline)
+      const idle = document.getElementById('idle-dialog');
+      if (idle) {
+        const limit = Math.max(1, Number(idle.dataset.minutes) || 15) * 60000, left = document.getElementById('idle-left');
+        let last = Date.now(), countdown = null;
+        // activity in any open FNET tab counts, so a background tab never signs out a busy teller
+        const seen = () => Math.max(last, Number(localStorage.getItem('fnet-active')) || 0);
+        let wrote = 0;
+        const bump = () => { if (idle.open) return; last = Date.now(); if (last - wrote > 5000) { wrote = last; localStorage.setItem('fnet-active', last); } };
+        addEventListener('storage', e => { if (e.key === 'fnet-active' && idle.open) stay(); });
+        ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, bump, { passive: true }));
+        const stay = () => { clearInterval(countdown); countdown = null; idle.close(); last = Date.now(); };
+        document.getElementById('idle-stay').addEventListener('click', stay);
+        idle.addEventListener('cancel', e => { e.preventDefault(); stay(); });
+        setInterval(() => {
+          if (idle.open || Date.now() - seen() < limit) return;
+          window.fnetOpen('none'); idle.showModal();
+          let s = 60; left.textContent = s;
+          countdown = setInterval(() => { left.textContent = --s; if (s <= 0) { clearInterval(countdown); document.getElementById('idle-logout').submit(); } }, 1000);
+        }, 5000);
+      }
+      const q = document.getElementById('top-q');
+      document.addEventListener('keydown', e => { if (e.key === '/' && q && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
+    })();
+  </script>
+</body>
+</html>

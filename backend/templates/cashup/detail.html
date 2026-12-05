@@ -1,0 +1,162 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Cash-up: {{ officer.display_name }} · {{ BRAND.SHORT }}{% endblock %}
+{% block content %}
+<a href="{% url 'cashup_list' %}" class="btn btn-ghost btn-sm !px-0">{% include "icon.html" with name="back" %} All officers</a>
+<div class="page-head mt-3">
+  <div>
+    <h1>Cash-up: {{ officer.display_name }}</h1>
+    <p>{{ officer.team }} · {{ today|date:"j F Y" }} · {{ totals.count }} collections from {{ totals.customers }} customers</p>
+  </div>
+  <div class="text-right">
+    <p class="text-sm text-slate-500">Expected cash</p>
+    <p class="text-3xl font-bold text-slate-900">GH¢{{ totals.cash|floatformat:2|intcomma }}</p>
+    <p class="text-xs text-slate-500">MoMo GH¢{{ totals.momo|floatformat:2|intcomma }} and CAL PAY GH¢{{ totals.calpay|floatformat:2|intcomma }} already confirmed</p>
+  </div>
+</div>
+
+{% if existing %}
+<div class="rounded-2xl p-6 {% if existing.status == 'BALANCED' %}bg-brand-50 border border-brand-100{% else %}bg-red-50 border border-red-200{% endif %}">
+  <p class="text-2xl font-bold {% if existing.status == 'BALANCED' %}text-brand-700{% else %}text-red-700{% endif %}">{% if existing.status == 'BALANCED' %}Balanced{% else %}{{ existing.get_status_display }} GH¢{{ existing.difference|floatformat:2|cut:"-" }}{% endif %}</p>
+  <p class="text-sm mt-1 text-slate-700">Counted GH¢{{ existing.counted_cash|floatformat:2|intcomma }} by {{ existing.counted_by.display_name }} at {{ existing.created_at|time:"H:i" }} · {{ existing.get_source_display }}</p>
+  {% if existing.reason %}<p class="text-sm mt-1 text-slate-700">Reason: {{ existing.reason }}</p>{% endif %}
+  <p class="text-xs text-slate-500 mt-2">Saved cash-ups are locked. Corrections need manager approval.</p>
+</div>
+{% else %}
+<form method="post" id="cashupForm" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  {% csrf_token %}
+  <input type="hidden" name="source" id="source" value="MANUAL">
+  <section class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 lg:col-span-2">
+    <div class="flex flex-wrap justify-between items-center gap-2 mb-4">
+      <h2 class="font-semibold text-slate-900">Count</h2>
+      <div class="flex gap-2">
+        <button type="button" id="machineBtn" class="inline-flex items-center gap-2 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold px-4 py-2">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M7 14h6"/></svg>
+          Read from machine
+        </button>
+        <button type="button" id="clearBtn" class="rounded-lg border border-slate-300 text-sm px-3 py-2">Clear</button>
+      </div>
+    </div>
+    <p id="machineStatus" class="hidden text-sm text-brand-700 bg-brand-50 rounded-lg px-3 py-2 mb-4"></p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <table class="w-full text-sm">
+        <thead class="text-xs uppercase text-slate-500"><tr><th class="text-left py-1">Notes</th><th class="py-1">Qty</th><th class="text-right py-1">Total</th></tr></thead>
+        <tbody>
+        {% for d in notes %}
+          <tr><td class="py-1.5 font-semibold">GH¢{{ d|floatformat:0 }}</td>
+              <td class="py-1.5 text-center"><input type="number" min="0" name="NOTE_{{ d }}" data-value="{{ d }}" class="qty w-20 rounded-md border border-slate-300 px-2 py-1 text-right" value="0"></td>
+              <td class="py-1.5 text-right tabular-nums line-total">0.00</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <table class="w-full text-sm">
+        <thead class="text-xs uppercase text-slate-500"><tr><th class="text-left py-1">Coins</th><th class="py-1">Qty</th><th class="text-right py-1">Total</th></tr></thead>
+        <tbody>
+        {% for d in coins %}
+          <tr><td class="py-1.5 font-semibold">{% if d >= 1 %}GH¢{{ d|floatformat:0 }}{% else %}{{ d|floatformat:2 }}{% endif %}</td>
+              <td class="py-1.5 text-center"><input type="number" min="0" name="COIN_{{ d }}" data-value="{{ d }}" class="qty w-20 rounded-md border border-slate-300 px-2 py-1 text-right" value="0"></td>
+              <td class="py-1.5 text-right tabular-nums line-total">0.00</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="text-xs text-slate-500 mt-4">The note machine fills in notes. Coins are typed in by hand.</p>
+  </section>
+
+  <section class="space-y-4">
+    <div id="resultCard" class="rounded-2xl border-2 border-slate-200 bg-white p-5 text-center">
+      <p class="text-sm text-slate-500">Counted</p>
+      <p id="counted" class="text-3xl font-bold text-slate-900 tabular-nums">GH¢0.00</p>
+      <p id="result" class="mt-3 text-xl font-bold text-slate-400">Waiting for count…</p>
+    </div>
+    <div id="reasonBox" class="hidden bg-white rounded-2xl border border-red-200 p-4">
+      <label for="reason" class="block text-sm font-medium text-red-800 mb-1">Reason for the difference (required)</label>
+      <textarea id="reason" name="reason" rows="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+      <p class="text-xs text-slate-500 mt-1">Goes to the manager for approval (maker-checker).</p>
+    </div>
+    <button class="w-full rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold py-3">Save cash-up</button>
+    <details class="bg-white rounded-2xl border border-slate-100 p-4 text-sm">
+      <summary class="cursor-pointer font-medium text-slate-700">Today's collections ({{ collections|length }})</summary>
+      <ul class="mt-3 max-h-64 overflow-y-auto divide-y divide-slate-100">
+        {% for t in collections %}
+        <li class="py-1.5 flex justify-between gap-2"><span class="truncate">{{ t.created_at|time:"H:i" }} · {{ t.account.customer.full_name }}</span><span class="shrink-0 {% if t.method != 'CASH' %}text-slate-400{% endif %}">{{ t.get_method_display }} {{ t.amount|floatformat:2 }}</span></li>
+        {% endfor %}
+      </ul>
+    </details>
+  </section>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if not existing %}
+<script>
+  const expected = {{ totals.cash|stringformat:"s" }};
+  const inputs = [...document.querySelectorAll('.qty')];
+  const fmt = n => n.toLocaleString('en-GH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function recalc() {
+    let total = 0;
+    inputs.forEach(i => {
+      if ((parseInt(i.value) || 0) < 0) i.value = 0;
+      const line = Math.round(parseFloat(i.dataset.value) * (parseInt(i.value) || 0) * 100) / 100;
+      i.closest('tr').querySelector('.line-total').textContent = fmt(line);
+      total += line;
+    });
+    total = Math.round(total * 100) / 100;
+    document.getElementById('counted').textContent = 'GH¢' + fmt(total);
+    const diff = Math.round((total - expected) * 100) / 100;
+    const card = document.getElementById('resultCard'), result = document.getElementById('result');
+    const reasonBox = document.getElementById('reasonBox');
+    card.className = 'rounded-2xl border-2 p-5 text-center ';
+    if (total === 0) {
+      card.className += 'border-slate-200 bg-white'; result.className = 'mt-3 text-xl font-bold text-slate-400';
+      result.textContent = 'Waiting for count…'; reasonBox.classList.add('hidden');
+    } else if (diff === 0) {
+      card.className += 'border-brand-500 bg-brand-50'; result.className = 'mt-3 text-2xl font-bold text-brand-700';
+      result.textContent = 'BALANCED'; reasonBox.classList.add('hidden');
+    } else {
+      card.className += 'border-red-400 bg-red-50'; result.className = 'mt-3 text-2xl font-bold text-red-700';
+      result.textContent = (diff < 0 ? 'SHORT ' : 'OVER ') + 'GH¢' + fmt(Math.abs(diff));
+      reasonBox.classList.remove('hidden');
+    }
+  }
+  inputs.forEach(i => i.addEventListener('input', () => { document.getElementById('source').value = 'MANUAL'; recalc(); }));
+
+  // Reads the counting machine's printout over USB serial (Web Serial: Chrome/Edge desktop).
+  // shortcut: parses "denomination x quantity" lines (e.g. "GHS 20 x 15"); adjust the regex once FNET's machine model is confirmed.
+  document.getElementById('machineBtn').addEventListener('click', async () => {
+    const status = document.getElementById('machineStatus');
+    status.classList.remove('hidden');
+    if (!('serial' in navigator)) { status.textContent = 'This browser cannot read the counting machine. Use Chrome or Edge on the office PC, or enter the counts by hand.'; return; }
+    let port;
+    try {
+      port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 9600 });
+    } catch (e) { status.textContent = 'Machine not connected. Plug in the USB cable and try again.'; return; }
+    status.textContent = 'Connected. Press PRINT on the machine…';
+    const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader();
+    let text = '', idle;
+    const counts = {};
+    try {
+      while (true) {
+        const timeout = new Promise(r => { idle = setTimeout(() => r({ done: true, timedOut: true }), text ? 2500 : 30000); });
+        const { value, done } = await Promise.race([reader.read(), timeout]);
+        clearTimeout(idle);
+        if (done) break;
+        text += value;
+      }
+    } finally { await reader.cancel().catch(() => {}); await port.close().catch(() => {}); }
+    for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s*[x×*:=,]\s*(\d+)/gi)) counts[parseFloat(m[1])] = (counts[parseFloat(m[1])] || 0) + parseInt(m[2]);
+    const notes = inputs.filter(i => i.name.startsWith('NOTE_'));
+    let matched = 0;
+    notes.forEach(i => { const q = counts[parseFloat(i.dataset.value)]; if (q !== undefined) { i.value = q; matched++; } });
+    if (!matched) { status.textContent = 'No note counts received from the machine. Enter the counts by hand.'; return; }
+    document.getElementById('source').value = 'MACHINE';
+    status.textContent = `Machine count received (${matched} note types). Add coins by hand and check every line.`;
+    recalc();
+  });
+  document.getElementById('clearBtn').addEventListener('click', () => { inputs.forEach(i => i.value = 0); recalc(); });
+  recalc();
+</script>
+{% endif %}
+{% endblock %}

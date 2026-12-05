@@ -1,0 +1,8 @@
+{% load humanize %}<li class="route">
+  <span class="avatar bay-{{ r.officer.team.key|default:'blue' }}">{% include "staff/avatar.html" with person=r.officer %}</span>
+  <span class="route-who"><b>{{ r.officer.display_name }}</b><small>{{ r.officer.team.name|default:"No team" }}</small></span>
+  <span class="route-lines" role="img" aria-label="{% for b in r.bays %}{% if b.total %}Line {{ b.line }} {{ b.paid }} of {{ b.total }}. {% endif %}{% endfor %}">{% for b in r.bays %}<i class="bay-l{{ b.line }}{% if not b.total %} is-none{% endif %}" style="--fill: {{ b.pct }}%" title="Line {{ b.line }}{% if b.total %}: {{ b.paid }} of {{ b.total }} paid{% else %}: no customers{% endif %}"></i>{% endfor %}</span>
+  <span class="route-count tabular">{{ r.paid }}<small>/{{ r.customers }}</small></span>
+  <b class="route-amt tabular" data-money>GH¢{{ r.total|floatformat:0|intcomma }}</b>
+  <span class="route-status">{% if r.cashup %}{% if r.cashup.status == 'BALANCED' %}<span class="badge badge-green">Balanced</span>{% else %}<span class="badge badge-red">{{ r.cashup.get_status_display }} GH¢{{ r.cashup.difference|floatformat:0|cut:"-" }}</span>{% endif %}{% elif r.total %}<span class="badge badge-amber">Not counted</span>{% else %}<span class="badge badge-slate">No collections</span>{% endif %}</span>
+</li>

@@ -1,0 +1,65 @@
+# Production stack: app + PostgreSQL + SMS worker + nightly backup + Caddy (automatic HTTPS).
+#   cp deploy/.env.example deploy/.env   # fill in every value
+#   docker compose -f deploy/compose.prod.yaml --env-file deploy/.env up -d --build
+#   docker compose -f deploy/compose.prod.yaml exec web python manage.py setup_fnet --password '<initial password>'
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fnet
+      POSTGRES_USER: fnet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      TZ: Africa/Accra
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fnet -d fnet"]
+      interval: 5s
+      retries: 10
+
+  web: &app
+    image: fnet-app:latest
+    build: { context: .., dockerfile: Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment: &env
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY}
+      DJANGO_ALLOWED_HOSTS: ${FNET_DOMAIN:?set FNET_DOMAIN}
+      DATABASE_URL: postgres://fnet:${POSTGRES_PASSWORD}@db:5432/fnet
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      BREVO_SMS_SENDER: ${BREVO_SMS_SENDER:-FNET SUSU}
+      BREVO_SMTP_LOGIN: ${BREVO_SMTP_LOGIN:-}
+      BREVO_SMTP_KEY: ${BREVO_SMTP_KEY:-}
+      FNET_FROM_EMAIL: ${FNET_FROM_EMAIL:-}
+      FNET_BACKUP_DIR: /backups
+    volumes:
+      - backups:/backups
+
+  sms:
+    <<: *app
+    command: ["python", "manage.py", "send_sms", "--loop"]
+    healthcheck: { disable: true }
+
+  backup:
+    <<: *app
+    # one backup every 24 hours; copy the "backups" volume off the server too
+    command: ["sh", "-c", "while true; do python manage.py backup_db; sleep 86400; done"]
+    healthcheck: { disable: true }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443"]
+    environment:
+      FNET_DOMAIN: ${FNET_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  pgdata:
+  backups:
+  caddy_data:

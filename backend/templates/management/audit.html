@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Audit log · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Audit log</h1><p>Every sign-in, staff change, approval decision and settings change. Entries cannot be edited or deleted.</p></div>
+</header>
+
+<form class="filter-bar" method="get">
+  <label class="sr-only" for="aa">Kind</label><select id="aa" name="action" onchange="this.form.submit()"><option value="">Everything</option>{% for v, l in actions %}<option value="{{ v }}" {% if action == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="sr-only" for="aw">Person</label><select id="aw" name="who" onchange="this.form.submit()"><option value="">Everyone</option>{% for p in people %}<option value="{{ p.pk }}" {% if who == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.display_name }}</option>{% endfor %}</select>
+  <noscript><button class="btn btn-secondary">Filter</button></noscript>
+</form>
+
+<section class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th><th>From</th></tr></thead>
+    <tbody>
+    {% for e in page %}
+      <tr>
+        <td class="tabular nowrap">{{ e.at|date:"j M Y" }}<small class="block">{{ e.at|date:"H:i:s" }}</small></td>
+        <td>{{ e.actor.display_name|default:"—" }}</td>
+        <td><span class="badge {% if 'failed' in e.action or 'reject' in e.action %}badge-red{% elif 'approve' in e.action %}badge-green{% else %}badge-slate{% endif %}">{{ e.action }}</span></td>
+        <td>{{ e.summary }}{% if e.target %}<small class="block">{{ e.target }}</small>{% endif %}</td>
+        <td class="tabular"><small>{{ e.ip|default:"—" }}</small></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5"><div class="empty"><b>Nothing recorded yet</b><p>Events appear here as staff use the system.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% if page.has_other_pages %}
+<nav class="pager" aria-label="Pages">
+  {% if page.has_previous %}<a class="btn btn-secondary btn-sm" href="?action={{ action }}&who={{ who }}&page={{ page.previous_page_number }}">{% include "icon.html" with name="back" %} Newer</a>{% endif %}
+  <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-secondary btn-sm" href="?action={{ action }}&who={{ who }}&page={{ page.next_page_number }}">Older {% include "icon.html" with name="next" %}</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

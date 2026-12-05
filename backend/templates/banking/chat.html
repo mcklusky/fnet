@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Team chat · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<div class="chat-page">
+  <header class="chat-heading"><div><h1>Team chat</h1><p>Share updates and coordinate with the FNET team.</p></div><span class="chat-presence"><i></i> Team room</span></header>
+  <section class="chat-panel" aria-label="Team chat conversation">
+    <div class="chat-feed" id="chat-feed" data-updates-url="{% url 'team_chat_updates' %}" data-last-id="{{ latest_message_id }}" aria-live="polite">
+      {% for message in chat_messages %}
+      <article class="chat-message {% if message.author_id == user.id %}own-message{% endif %}">
+        <span class="chat-avatar">{% include "staff/avatar.html" with person=message.author %}</span>
+        <div class="chat-message-body"><div class="chat-message-meta"><b>{{ message.author.display_name }}</b><span>{{ message.author.get_role_display }}</span><time>{{ message.created_at|date:"M j · H:i" }}</time></div><p>{{ message.body|linebreaksbr }}</p></div>
+      </article>
+      {% empty %}
+      <div class="chat-empty"><span class="chat-empty-icon">{% include "icon.html" with name="message" %}</span><h2>Start the conversation</h2><p>Post an update for your colleagues. Messages are visible to signed-in FNET staff.</p></div>
+      {% endfor %}
+    </div>
+    <form class="chat-compose" method="post">{% csrf_token %}<label class="sr-only" for="chat-body">Write a message</label><textarea id="chat-body" name="body" maxlength="1000" rows="2" placeholder="Write a message to the team…" required></textarea><div><small>Keep customer account details out of team chat.</small><button type="submit">Send message <span aria-hidden="true">↗</span></button></div></form>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+  const chatFeed = document.getElementById('chat-feed');
+  if (chatFeed) {
+    chatFeed.scrollTop = chatFeed.scrollHeight;
+    const addMessage = message => {
+      document.querySelector('.chat-empty')?.remove();
+      const row = document.createElement('article');
+      row.className = `chat-message${message.own ? ' own-message' : ''}`;
+      const avatar = document.createElement('span'); avatar.className = 'chat-avatar';
+      if (message.photo) { const img = document.createElement('img'); img.className = 'avatar-img'; img.alt = ''; img.src = message.photo; avatar.append(img); } else avatar.textContent = message.initial;
+      const body = document.createElement('div'); body.className = 'chat-message-body';
+      const meta = document.createElement('div'); meta.className = 'chat-message-meta';
+      for (const [tag, value] of [['b', message.author], ['span', message.role], ['time', message.created_at]]) { const el = document.createElement(tag); el.textContent = value; meta.append(el); }
+      const text = document.createElement('p'); text.textContent = message.body;
+      body.append(meta, text); row.append(avatar, body); chatFeed.append(row);
+    };
+    window.setInterval(async () => {
+      try {
+        const response = await fetch(`${chatFeed.dataset.updatesUrl}?after=${chatFeed.dataset.lastId}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!response.ok) return;
+        const data = await response.json();
+        for (const message of data.messages) { addMessage(message); chatFeed.dataset.lastId = message.id; }
+        if (data.messages.length) chatFeed.scrollTop = chatFeed.scrollHeight;
+      } catch (_) { /* Keep the current conversation usable if the network is interrupted. */ }
+    }, 8000);
+  }
+</script>{% endblock %}

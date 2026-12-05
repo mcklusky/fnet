@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Customer registrations · {{ BRAND.SHORT }}{% endblock %}
+{% block main_class %}max-w-3xl{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Customer registrations</h1><p>A new customer gets an account only after a second person approves. Nobody approves a customer they registered.{% if ceo_only %} The CEO decides registrations at the moment.{% endif %}</p></div>
+  <a class="btn btn-primary" href="{% url 'register_customer' %}">{% include "icon.html" with name="user-plus" %} Register a customer</a>
+</header>
+
+<div class="grid gap-3">
+{% for item in registrations %}
+<article class="card card-body">
+  <div class="flex flex-wrap items-start justify-between gap-2">
+    <div class="min-w-0">
+      <p class="font-semibold">{{ item.full_name }} · <span class="tabular">{{ item.phone }}</span></p>
+      <p class="text-sm text-slate-600">{{ item.product.name }}{% if item.product.kind == 'SUSU' %} · GH¢{{ item.daily_amount|floatformat:2 }}/day{% endif %} · Line {{ item.line }} · {{ item.officer.display_name }}</p>
+      <p class="mt-1 text-sm text-slate-600">{% if item.ghana_card %}{{ item.get_id_type_display|default:"ID" }} <span class="tabular">{{ item.masked_id }}</span>{% if item.id_scanned %} <span class="badge badge-blue">Scanned</span>{% endif %}{% else %}No ID number given{% endif %}{% if item.business %} · {{ item.business }}{% endif %}{% if item.area %} · {{ item.area }}{% endif %}</p>
+    </div>
+    <span class="badge {% if item.status == 'APPROVED' %}badge-green{% elif item.status == 'DECLINED' %}badge-red{% else %}badge-amber{% endif %}">{{ item.get_status_display }}</span>
+  </div>
+  <p class="mt-2 text-xs text-slate-600">Registered by {{ item.submitted_by.display_name|default:item.officer.display_name }} · {{ item.submitted_at|date:"j M Y, H:i" }}{% if item.decided_by %} · {{ item.get_status_display|lower }} by {{ item.decided_by.display_name }}, {{ item.decided_at|date:"j M Y, H:i" }}{% endif %}</p>
+  {% if item.customer %}<p class="mt-2 text-sm font-semibold"><a class="text-brand-700 underline" href="{% url 'customer_detail' item.customer.pk %}">Account opened: {{ item.customer.customer_no }}</a></p>{% endif %}
+  {% if item.decision_note %}<p class="mt-2 text-sm text-slate-700">“{{ item.decision_note }}”</p>{% endif %}
+  {% if item.can_decide %}
+  <form method="post" class="mt-3 flex flex-wrap gap-2">{% csrf_token %}<input type="hidden" name="action" value="decide"><input type="hidden" name="registration_id" value="{{ item.pk }}">
+    <label class="sr-only" for="dn{{ item.pk }}">Decision note</label><input id="dn{{ item.pk }}" name="decision_note" maxlength="300" class="min-w-0 flex-1" placeholder="Note (optional)">
+    <button name="decision" value="approve" class="btn btn-primary">{% include "icon.html" with name="ok" %} Approve and open account</button>
+    <button name="decision" value="decline" class="btn btn-soft-danger">{% include "icon.html" with name="close" %} Decline</button>
+  </form>
+  {% elif item.status == 'PENDING' and user.is_management and item.own %}
+  <div class="notice notice-locked mt-3">{% include "icon.html" with name="lock" %}<span>You registered this customer. Someone else must decide.</span></div>
+  {% endif %}
+</article>
+{% empty %}
+<div class="empty"><span class="tile tile-lg bay-earth">{% include "icon.html" with name="users" %}</span><b>No registrations yet</b><p>Register a customer to start.</p></div>
+{% endfor %}
+</div>
+{% endblock %}

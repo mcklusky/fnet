@@ -1,0 +1,127 @@
+{% load static humanize %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101848">
+  <title>Receipt · {{ txn.account.account_no }} · {{ BRAND.SHORT }}</title>
+  <link rel="icon" href="{% static 'img/icon-192.png' %}">
+  <style>
+    @font-face { font-family: Lexend; src: url("{% static 'fonts/lexend-latin.woff2' %}") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root { --ink: #0f1638; --ink-2: #39436a; --ink-3: #5a6480; --line: #e9e1cf; --blue: #2639b5; --deep: #101848; --gold: #d9a21b; --ok: #13693a; --ok-tint: #ddf0e3; --bad: #b42318; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; padding: 24px 16px 48px; color: var(--ink); background: #f3eee2; font-family: Lexend, "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .wrap { width: 100%; max-width: 420px; margin: 0 auto; }
+    .ico { width: 18px; height: 18px; }
+
+    .slip { position: relative; background: #fff; border-radius: 22px 22px 0 0; box-shadow: 0 24px 48px -28px rgba(13,18,71,.45); }
+    /* torn bottom edge */
+    .slip::after { content: ""; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px;
+      background: radial-gradient(circle at 10px 0, #fff 10px, transparent 10.5px) 0 0 / 20px 12px repeat-x; }
+
+    .head { position: relative; overflow: hidden; padding: 22px 22px 26px; color: #fff; background: var(--deep); border-radius: 22px 22px 0 0; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 46px; height: 46px; padding: 3px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--gold); }
+    .brand b { display: block; font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+    .brand small { color: #c9d1f5; font-size: 12px; }
+
+    .amount-block { padding: 26px 22px 22px; text-align: center; border-bottom: 2px dashed var(--line); }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; color: var(--ok); background: var(--ok-tint); border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .status.void { color: var(--bad); background: #fde4e1; }
+    .status .ico { width: 15px; height: 15px; }
+    .kind { margin-top: 12px; color: var(--ink-3); font-size: 13px; font-weight: 600; }
+    .amount { margin-top: 2px; font-size: 42px; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .amount span { margin-right: 2px; color: var(--ink-3); font-size: 20px; font-weight: 600; }
+    .who { margin-top: 8px; font-size: 16px; font-weight: 600; }
+
+    dl { padding: 8px 22px 4px; }
+    .row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid #f0f2f8; }
+    .row:last-child { border-bottom: 0; }
+    dt { color: var(--ink-3); }
+    dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+    .ref { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .04em; }
+    .balance { margin: 6px 22px 0; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; background: #eef1fd; border: 1px solid #efd27a; border-radius: 14px; }
+    .balance dt { color: var(--ink-2); font-weight: 600; }
+    .balance dd { color: var(--blue); font-size: 20px; font-weight: 800; }
+    .seal { display: flex; align-items: center; gap: 10px; padding: 18px 22px 26px; color: var(--ink-3); font-size: 12px; }
+    .seal svg { flex: none; width: 34px; height: 34px; color: var(--blue); }
+
+    .sms { margin-top: 28px; overflow: hidden; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+    .sms-head { display: flex; align-items: center; gap: 8px; padding: 10px 16px; color: var(--ink-2); background: #f6f8fd; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+    .pill { margin-left: auto; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .pill.sent { color: var(--ok); background: var(--ok-tint); } .pill.queued { color: #8a5a00; background: #fdf0d2; } .pill.failed { color: var(--bad); background: #fde4e1; }
+    .sms-body { padding: 12px 16px; color: var(--ink-2); }
+
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 16px; border: 1px solid transparent; border-radius: 12px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background .2s, transform .12s; }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible { outline: 3px solid #8fa0f0; outline-offset: 2px; }
+    .btn-primary { grid-column: 1 / -1; color: #fff; background: var(--blue); }
+    .btn-primary:hover { background: #1f2f9c; }
+    .btn-secondary { color: var(--ink); background: #fff; border-color: var(--line); }
+    .btn-secondary:hover { background: #f5f7ff; }
+    .foot { margin-top: 22px; color: var(--ink-3); font-size: 12px; text-align: center; }
+    .foot b { color: var(--ink-2); }
+
+    @media print {
+      @page { margin: 8mm; }
+      body { padding: 0; background: #fff; }
+      .slip { box-shadow: none; border: 1px solid var(--line); }
+      .slip::after { display: none; }
+      .head { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .actions, .sms { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <article class="slip" aria-label="Receipt">
+      <header class="head">
+        <div class="brand">
+          <img src="{% static 'img/fnet-logo.png' %}" alt="FNET logo">
+          <div><b>{{ BRAND.NAME }}</b><small>Official receipt · Lashibi, Accra</small></div>
+        </div>
+      </header>
+
+      <section class="amount-block">
+        {% if txn.kind == 'REVERSAL' %}<span class="status void">{% include "icon.html" with name="close" %} Reversed</span>
+        {% else %}<span class="status">{% include "icon.html" with name="ok" %} {% if txn.kind == 'WITHDRAWAL' or txn.kind == 'PAYOUT' %}Paid out{% else %}Received{% endif %}</span>{% endif %}
+        <p class="kind">{{ txn.get_kind_display }} · {{ txn.get_method_display }}</p>
+        {% if txn.method != 'CASH' and txn.kind == 'COLLECTION' %}<p class="kind">{{ txn.get_method_display }} payment recorded. FNET confirms it against the statement.</p>{% endif %}
+        <p class="amount"><span>GH¢</span>{{ amount|floatformat:2|intcomma }}</p>
+        <p class="who">{{ txn.account.customer.full_name }}</p>
+      </section>
+
+      <dl>
+        <div class="row"><dt>Account</dt><dd>{{ txn.account.account_no }}</dd></div>
+        <div class="row"><dt>Product</dt><dd>{{ txn.account.product.name }}</dd></div>
+        <div class="row"><dt>Date</dt><dd>{{ txn.created_at|date:"D d M Y" }}, {{ txn.created_at|time:"H:i" }}</dd></div>
+        <div class="row"><dt>Received by</dt><dd>{{ txn.officer.display_name }}</dd></div>
+        <div class="row"><dt>Reference</dt><dd class="ref">{{ txn.client_ref|stringformat:"s"|slice:":8"|upper }}</dd></div>
+      </dl>
+      <dl class="balance"><dt>Balance after</dt><dd>GH¢{{ balance|floatformat:2|intcomma }}</dd></dl>
+
+      <div class="seal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>Recorded in the FNET ledger and cannot be changed. Quote the reference if you have a question{% if BRAND.PHONE %}, or call <b>{{ BRAND.PHONE }}</b>{% endif %}.</span>
+      </div>
+    </article>
+
+    {% if txn.sms %}
+    <section class="sms">
+      <div class="sms-head">{% include "icon.html" with name="phone" %} SMS to {{ txn.account.customer.phone }}
+        <span class="pill {% if txn.sms.status == 'SENT' %}sent{% elif txn.sms.status == 'FAILED' %}failed{% else %}queued{% endif %}">{{ txn.sms.get_status_display }}</span></div>
+      <p class="sms-body">{{ sms }}</p>
+    </section>
+    {% endif %}
+
+    <nav class="actions" aria-label="Receipt actions">
+      <a href="{{ next_url }}" class="btn btn-primary">{{ next_label }} {% include "icon.html" with name="next" %}</a>
+      <a href="{% url 'customer_statement' txn.account.customer.pk %}" class="btn btn-secondary">{% include "icon.html" with name="file" %} Statement</a>
+      <button type="button" onclick="window.print()" class="btn btn-secondary">{% include "icon.html" with name="printer" %} Print</button>
+    </nav>
+
+    <p class="foot"><b>{{ BRAND.NAME }}</b> · {{ BRAND.TAGLINE }}</p>
+  </main>
+</body>
+</html>

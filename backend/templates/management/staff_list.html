@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Staff · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Staff</h1><p>{% if user.role == 'CEO' %}Add and manage everyone at FNET.{% else %}Add and manage field bankers, cashiers and loan officers. Only the CEO appoints managers.{% endif %}</p></div>
+  <a class="btn btn-primary" href="{% url 'staff_new' %}">{% include "icon.html" with name="user-plus" %} Add staff</a>
+</header>
+
+{% if new_password %}
+<section class="card card-body credential" role="status">
+  <span class="tile bay-gold">{% include "icon.html" with name="lock" %}</span>
+  <div class="min-w-0">
+    <b>{% if new_password.reset %}New password for {{ new_password.name }}{% else %}{{ new_password.name }} is added{% if new_password.pending %} and waiting for CEO approval{% endif %}{% endif %}</b>
+    <p>Give these to them in person. They must choose their own password when they first sign in. This is the only time the password is shown.</p>
+    <dl class="cred-grid"><div><dt>Username</dt><dd>{{ new_password.username }}</dd></div><div><dt>Starting password</dt><dd class="cred-pass">{{ new_password.password }}</dd></div></dl>
+  </div>
+</section>
+{% endif %}
+
+<div class="s-grid staff-counts">
+  {% for label, n in role_counts %}<div class="s-card"><span class="s-label">{{ label }}</span><span class="s-value">{{ n }}</span></div>{% endfor %}
+</div>
+
+<form class="filter-bar" method="get">
+  <label class="sr-only" for="sq">Search staff</label><input id="sq" name="q" value="{{ q }}" placeholder="Search name, username or phone" type="search">
+  <label class="sr-only" for="srole">Role</label><select id="srole" name="role" onchange="this.form.submit()"><option value="">All roles</option>{% for v, l in roles %}<option value="{{ v }}" {% if role == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <button class="btn btn-secondary">Search</button>
+</form>
+
+<section class="card overflow-hidden">
+  <div class="overflow-x-auto">
+  <table class="data-table">
+    <thead><tr><th>Name</th><th>Role</th><th>Team</th><th>Customers</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for r in rows %}{% with u=r.u %}
+      <tr {% if not u.is_active %}class="is-muted"{% endif %}>
+        <td><span class="staff-cell"><span class="avatar">{% include "staff/avatar.html" with person=u %}</span><span class="min-w-0"><b>{{ u.display_name }}</b><small>@{{ u.username }}{% if u.phone %} · {{ u.phone }}{% endif %}</small></span></span></td>
+        <td>{{ u.get_role_display }}{% if u.is_officer and u.rank != 'OTHER' %}<small class="block">{{ u.get_rank_display }}</small>{% endif %}</td>
+        <td>{{ u.team.name|default:"Main office" }}</td>
+        <td class="tabular">{{ u.n_customers }}</td>
+        <td>{% if r.pending %}<span class="badge badge-amber">Waiting for CEO</span>{% elif u.is_active %}<span class="badge badge-green">Active</span>{% else %}<span class="badge badge-slate">Deactivated</span>{% endif %}{% if u.must_change_password and u.is_active %}<small class="block">Must set password</small>{% endif %}</td>
+        <td class="row-actions">
+          {% if r.can_manage %}
+          <a class="btn btn-secondary btn-sm" href="{% url 'staff_edit' u.pk %}">Edit</a>
+          <form method="post" action="{% url 'staff_action' u.pk %}" onsubmit="return confirm('Give {{ u.display_name|escapejs }} a new starting password?')">{% csrf_token %}<button class="btn btn-ghost btn-sm" name="action" value="reset">Reset password</button></form>
+          {% if not r.pending %}<form method="post" action="{% url 'staff_action' u.pk %}" {% if u.is_active %}onsubmit="return confirm('Deactivate {{ u.display_name|escapejs }}? They will not be able to sign in. Their records stay.')"{% endif %}>{% csrf_token %}<button class="btn btn-sm {% if u.is_active %}btn-soft-danger{% else %}btn-secondary{% endif %}" name="action" value="{% if u.is_active %}deactivate{% else %}activate{% endif %}">{% if u.is_active %}Deactivate{% else %}Reactivate{% endif %}</button></form>{% endif %}
+          {% elif u.pk == user.pk %}<small>This is you</small>{% endif %}
+        </td>
+      </tr>
+    {% endwith %}{% empty %}
+      <tr><td colspan="6"><div class="empty"><b>No staff found</b><p>Try another name or role.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+<p class="footnote">Staff are never deleted, so the record of who did what stays complete. Deactivated people cannot sign in.</p>
+{% endblock %}

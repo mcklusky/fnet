@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Commission preview · {{ BRAND.SHORT }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4"><div>  <h1 class="text-2xl font-bold text-slate-900">Commission preview</h1>
+  <p class="text-sm text-slate-500">Estimate by officer using the rate currently on their profile.</p></div>
+  <form method="get" class="flex gap-2"><label for="month" class="sr-only">Month</label><input id="month" name="month" type="month" value="{{ month }}" class="rounded-lg border border-slate-300 bg-white px-3 py-2">
+    <button class="rounded-lg border border-brand-200 bg-white text-brand-700 hover:bg-brand-50 px-4 py-2 text-sm font-semibold">View</button></form></div>
+
+<div class="mt-5 grid gap-3 sm:grid-cols-3">
+  <div class="dashboard-kpi"><div class="kpi-head"><span class="kpi-icon">{% include "icon.html" with name="wallet" %}</span><p class="dashboard-kpi-label">Collections</p></div><p class="dashboard-kpi-value">GH¢{{ total_collections|floatformat:0|intcomma }}</p></div>
+  <div class="dashboard-kpi accent"><div class="kpi-head"><span class="kpi-icon">{% include "icon.html" with name="percent" %}</span><p class="dashboard-kpi-label">Estimated commission</p></div><p class="dashboard-kpi-value">GH¢{{ total_commission|floatformat:2|intcomma }}</p></div>
+  <div class="dashboard-kpi"><div class="kpi-head"><span class="kpi-icon">{% include "icon.html" with name="chart" %}</span><p class="dashboard-kpi-label">Data source</p></div><p class="dashboard-kpi-value text-base font-semibold mt-3">{{ source }}</p><a class="link-action mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline" href="?month={{ month }}&format=xlsx">{% include "icon.html" with name="arrow" %} Download Excel</a></div>
+</div>
+
+{% if unmapped %}<p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">{{ unmapped }} officer record{{ unmapped|pluralize }} have no mapped profile rate and are excluded from the estimate. Set the officer’s tracker name and commission rate to include them.</p>{% endif %}
+<div class="mt-5 overflow-x-auto rounded-2xl border border-slate-100 bg-white shadow-sm">
+  <table class="w-full text-sm"><thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-4 py-3">Officer</th><th class="px-4 py-3 text-right">Collections</th><th class="px-4 py-3 text-right">Rate</th><th class="px-4 py-3 text-right">Estimated commission</th></tr></thead>
+  <tbody class="divide-y divide-slate-100">{% for row in lines %}<tr><td class="px-4 py-3 font-medium text-slate-900">{{ row.name }}</td><td class="px-4 py-3 text-right">GH¢{{ row.total|floatformat:2|intcomma }}</td><td class="px-4 py-3 text-right">{% if row.rate != None %}{{ row.rate|floatformat:2 }}%{% else %}<span class="text-amber-800">No rate</span>{% endif %}</td><td class="px-4 py-3 text-right font-semibold">{% if row.commission != None %}GH¢{{ row.commission|floatformat:2|intcomma }}{% else %}—{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="px-4 py-10 text-center text-slate-500">No collection totals found for this month.</td></tr>{% endfor %}</tbody></table>
+</div>
+<p class="mt-4 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm text-brand-900">Preview only. The rate is the current profile rate, and this report does not approve or post a commission payment. Confirm the historical commission rules with FNET before using for payroll.</p>
+{% endblock %}

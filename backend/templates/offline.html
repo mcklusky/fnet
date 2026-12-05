@@ -1,0 +1,56 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFDF8">
+  <title>No connection · {{ BRAND.NAME }}</title>
+  <link rel="icon" href="{% static 'img/favicon-32.png' %}" type="image/png">
+  <link rel="stylesheet" href="{% static 'css/ui.css' %}">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); font-family: var(--font); color: var(--text); }
+    .off { width: min(460px, 100%); display: grid; gap: 18px; padding: 28px 24px; background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--soft-shadow); }
+    .off-head { display: flex; align-items: center; gap: 12px; }
+    .off-head img { width: auto; height: 48px; }
+    .off-head b { display: block; font: 800 17px/1.2 var(--head); color: var(--brand-950); }
+    .off-head small { color: var(--accent-700); font-weight: 600; }
+    .off h1 { margin: 0; font: 800 22px/1.25 var(--head); color: var(--brand-950); }
+    .off p { margin: 0; color: var(--text-2); line-height: 1.5; }
+    .off ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+    .off li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; font-size: 14.5px; line-height: 1.4; }
+    .off li.ok { background: var(--green-50); color: #13693a; }
+    .off li.no { background: var(--tint); color: var(--text-2); }
+    .off li b { display: block; color: inherit; }
+    .off-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .off-actions a, .off-actions button { flex: 1 1 160px; display: inline-flex; justify-content: center; align-items: center; min-height: 48px; border-radius: 12px; font: 600 15px var(--font); text-decoration: none; cursor: pointer; }
+    .off-retry { background: var(--brand-700); color: #fff; border: 0; }
+    .off-route { background: #fff; color: var(--brand-800); border: 1px solid var(--line); }
+    .off-status { font-size: 13px; color: var(--text-3); text-align: center; }
+  </style>
+</head>
+<body>
+  <main class="off" role="main">
+    <div class="off-head"><img src="{% static 'img/logo-256.png' %}" alt="FNET"><span><b>{{ BRAND.NAME }}</b><small>{{ BRAND.TAGLINE }}</small></span></div>
+    <h1>You are offline</h1>
+    <p>This page needs the internet. Nothing you saved has been lost.</p>
+    <ul>
+      <li class="ok"><span aria-hidden="true">✓</span><span><b>Works offline (field bankers)</b>Your route list and recording payments. Payments are kept on this phone with their own ID and sent once, when you are back online. They are not confirmed until FNET receives them.</span></li>
+      <li class="no"><span aria-hidden="true">•</span><span><b>Needs the internet</b>Teller deposits and withdrawals, cash-up, approvals, day close, reports and sending a customer registration.</span></li>
+    </ul>
+    <div class="off-actions">
+      <button class="off-retry" type="button" id="retry">Try again</button>
+      <a class="off-route" href="/field/">Open my route</a>
+    </div>
+    <p class="off-status" id="status" aria-live="polite"></p>
+  </main>
+  <script>
+    (() => {
+      const status = document.getElementById('status');
+      const retry = () => { status.textContent = 'Checking the connection…'; fetch('/api/v1/health/', { cache: 'no-store' }).then(r => { if (r.ok) location.reload(); else throw 0; }).catch(() => { status.textContent = 'Still no connection. We will try again when your phone reconnects.'; }); };
+      document.getElementById('retry').addEventListener('click', retry);
+      addEventListener('online', retry);
+    })();
+  </script>
+</body>
+</html>

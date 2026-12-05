@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "backend/static/css/ui.css"
+        ],
+        "createdAt": "2026-12-04T07:14:19.597Z",
+        "reason": "table row hover left-accent on rectangular rows, not rounded boxes; pattern ported from studio_app design system per user request"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "backend/static/css/fnet.css"
+        ],
+        "createdAt": "2026-12-04T07:17:42.092Z",
+        "reason": "auto-generated Tailwind output; border+rounded are separate utilities not necessarily co-applied; fix belongs in templates not generated file"
+      },
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "backend/static/css/fnet.css"
+        ],
+        "createdAt": "2026-12-04T07:17:42.319Z",
+        "reason": "auto-generated Tailwind output; gray and color utilities appear adjacent in stylesheet but are not necessarily co-applied in DOM; attribution unknown predates this session"
+      }
+    ]
+  }
+}

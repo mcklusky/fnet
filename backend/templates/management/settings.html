@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Settings · {{ BRAND.NAME }}{% endblock %}
+{% block main_class %}max-w-3xl{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Settings</h1><p>Who approves what, and the quick buttons field bankers see. Every change is written to the audit log.</p></div>
+</header>
+
+<form method="post" class="card card-body settings-form">
+  {% csrf_token %}
+  <fieldset>
+    <legend>New customer registrations are approved by</legend>
+    <label class="radio-line"><input type="radio" name="registration_checker" value="MANAGER" {% if rules.registration_checker == 'MANAGER' %}checked{% endif %}> Any manager or the CEO <small>Never the person who registered the customer.</small></label>
+    <label class="radio-line"><input type="radio" name="registration_checker" value="CEO" {% if rules.registration_checker == 'CEO' %}checked{% endif %}> Only the CEO</label>
+  </fieldset>
+  <fieldset>
+    <legend>Changes to customer details are approved by</legend>
+    <label class="radio-line"><input type="radio" name="customer_edit_checker" value="CEO" {% if rules.customer_edit_checker == 'CEO' %}checked{% endif %}> Only the CEO <small>Recommended: names, phones and ID numbers decide who can withdraw.</small></label>
+    <label class="radio-line"><input type="radio" name="customer_edit_checker" value="MANAGER" {% if rules.customer_edit_checker == 'MANAGER' %}checked{% endif %}> Any other manager or the CEO</label>
+  </fieldset>
+  <fieldset>
+    <legend>New staff</legend>
+    <label class="radio-line"><input type="checkbox" name="staff_by_manager_needs_ceo" {% if rules.staff_by_manager_needs_ceo %}checked{% endif %}> Staff added by a manager cannot sign in until the CEO approves <small>Managers can never add managers or the CEO.</small></label>
+  </fieldset>
+  <fieldset>
+    <legend><label for="quick_amounts">Quick amounts on the collection screen (GH¢)</label></legend>
+    <input id="quick_amounts" name="quick_amounts" value="{{ rules.quick_amounts }}" inputmode="numeric" maxlength="120" pattern="[0-9 ,]+">
+    <small>Whole cedis, separated by commas, up to 8. Now: {% for a in rules.quick_amount_list %}<span class="chip">{{ a }}</span>{% endfor %}</small>
+  </fieldset>
+  <div class="form-actions"><button class="btn btn-primary">Save settings</button>
+  {% if rules.updated_by %}<small>Last changed by {{ rules.updated_by.display_name }}, {{ rules.updated_at|date:"j M Y, H:i" }}</small>{% endif %}</div>
+</form>
+{% endblock %}

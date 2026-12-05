@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}{% load static %}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"FNET Back Office" }}{% endblock %}
+{% block extrahead %}<link rel="icon" href="{% static 'img/fnet-logo.png' %}" type="image/png">{% endblock %}
+{% block extrastyle %}<style>
+  /* FNET royal blue (same values as tools/tailwind.config.js) */
+  :root, html[data-theme="light"] { --primary:#2639B5; --secondary:#1E2A96; --accent:#F5E2A8; --primary-fg:#fff;
+    --header-color:#DFE5FD; --header-branding-color:#fff; --header-bg:#1E2A96; --header-link-color:#fff;
+    --breadcrumbs-bg:#2639B5; --breadcrumbs-link-fg:#fff; --link-fg:#2639B5; --link-hover-color:#161E70;
+    --link-selected-fg:#1E2A96; --button-bg:#2639B5; --button-hover-bg:#1E2A96;
+    --default-button-bg:#1E2A96; --default-button-hover-bg:#161E70; --selected-row:#F0F3FF; }
+</style>{% endblock %}
+{% block branding %}<div id="site-name"><a href="{% url 'admin:index' %}" style="display:flex;align-items:center;gap:.5rem">
+  <img src="{% static 'img/fnet-logo.png' %}" alt="" style="height:32px;width:32px;border-radius:50%;background:#fff;padding:2px">{{ site_header|default:_('Django administration') }}</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}{% endblock %}
+{% block nav-global %}{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}S&amp;L Daily Tracker · {{ BRAND.NAME }}{% endblock %}
+{% block main_class %}max-w-3xl mx-auto px-4 py-6{% endblock %}
+{% block content %}
+<header class="page-head"><div><h1>S&amp;L Daily Tracker</h1>
+<p>The familiar tracker workbook, built from the live ledger: a summary sheet with commission, then one sheet per day with every officer's block (Lines 1–6, savings products, MoMo, CAL PAY, field money and difference).</p></div>
+<span class="tile tile-lg bay-green">{% include "icon.html" with name="file" %}</span></header>
+
+<form method="get" class="mt-5 bg-white rounded-2xl shadow-sm border border-slate-100 p-5 grid sm:grid-cols-3 gap-4 items-end">
+  <input type="hidden" name="format" value="xlsx">
+  <div class="field"><label for="t_from">From</label><input id="t_from" type="date" name="from" value="{{ start|date:'Y-m-d' }}" required></div>
+  <div class="field"><label for="t_to">To</label><input id="t_to" type="date" name="to" value="{{ end|date:'Y-m-d' }}" required></div>
+  <button class="btn btn-primary">Download Excel</button>
+  <p class="field-hint sm:col-span-3">Up to 31 days per workbook. Sundays are left out.</p>
+</form>
+
+{% if user.is_management %}
+<form method="post" enctype="multipart/form-data" class="mt-5 bg-white rounded-2xl shadow-sm border border-slate-100 p-5 space-y-3">
+  {% csrf_token %}
+  <h2 class="font-semibold text-slate-900">Import an old tracker</h2>
+  <p class="text-sm text-slate-600">Loads each officer's daily Field Money from every daily sheet into the dashboard history. Importing the same file again updates it; nothing is doubled.</p>
+  <div class="field"><label for="t_file">Tracker file (.xlsx)</label><input id="t_file" type="file" name="tracker" accept=".xlsx" required></div>
+  <button class="btn btn-secondary">Import tracker</button>
+</form>
+{% endif %}
+
+<section class="mt-5 table-panel">
+  <table class="data-table">
+    <thead><tr><th>Imported file</th><th>Days</th><th class="text-right">Field money</th></tr></thead>
+    <tbody>
+    {% for i in imports %}<tr><td>{{ i.source }}</td><td>{{ i.days }}</td><td class="text-right tabular-nums">GH¢{{ i.total|floatformat:2|intcomma }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="text-slate-600">No tracker imported yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

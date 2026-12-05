@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Approvals · {{ BRAND.NAME }}{% endblock %}
+{% block main_class %}max-w-3xl{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Approvals</h1><p>Corrections, large withdrawals, payouts, cash differences, new staff and customer detail changes are checked by a second person. Nothing changes until it is approved, and you cannot approve your own request.</p></div>
+  <span class="tile tile-lg bay-fire">{% include "icon.html" with name="check" %}</span>
+</header>
+
+<div class="grid gap-3">
+{% for a in pending %}
+  <article class="card card-body">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex min-w-0 items-start gap-3">
+        <span class="tile {% if a.kind == 'REVERSAL' %}bay-fire{% elif a.kind == 'PAYOUT' %}bay-green{% elif a.kind == 'CASH_DIFF' %}bay-gold{% elif a.kind == 'STAFF_ADD' or a.kind == 'CUSTOMER_EDIT' %}bay-earth{% else %}bay-water{% endif %}">{% if a.kind == 'CASH_DIFF' %}{% include "icon.html" with name="cashup" %}{% elif a.kind == 'STAFF_ADD' %}{% include "icon.html" with name="user-plus" %}{% elif a.kind == 'CUSTOMER_EDIT' %}{% include "icon.html" with name="id" %}{% elif a.kind == 'PAYOUT' %}{% include "icon.html" with name="coins" %}{% else %}{% include "icon.html" with name="wallet" %}{% endif %}</span>
+        <div class="min-w-0">
+          <span class="badge badge-blue">{{ a.get_kind_display }}</span>
+          <p class="mt-1 font-semibold">{{ a.summary }}</p>
+        </div>
+      </div>
+      {% if a.kind == 'REVERSAL' %}<span class="stamp-void shrink-0">VOID</span>{% endif %}
+    </div>
+    <p class="mt-2 text-slate-700">“{{ a.reason }}”</p>
+    {% with rows=a.changes %}{% if rows %}
+    <table class="change-table"><thead><tr><th>Detail</th><th>Now</th><th>Change to</th></tr></thead>
+      <tbody>{% for f, b, n in rows %}<tr><th scope="row">{{ f }}</th><td><del>{{ b|default:"—" }}</del></td><td><ins>{{ n|default:"—" }}</ins></td></tr>{% endfor %}</tbody></table>
+    {% endif %}{% endwith %}
+    <p class="mt-1 text-sm text-slate-600">Asked by {{ a.maker.display_name }} · {{ a.created_at|date:"d M H:i" }}</p>
+    {% if a.maker_id == user.id %}
+    <div class="notice notice-locked mt-3">{% include "icon.html" with name="lock" %}<span>You made this request. Someone else must decide.</span></div>
+    {% elif a.ceo_only %}
+    <div class="notice notice-locked mt-3">{% include "icon.html" with name="lock" %}<span>The CEO decides this kind of request.</span></div>
+    {% else %}
+    <form method="post" class="mt-3 flex flex-wrap gap-2">
+      {% csrf_token %}<input type="hidden" name="id" value="{{ a.pk }}">
+      <label for="note_{{ a.pk }}" class="sr-only">Note</label>
+      <input id="note_{{ a.pk }}" name="note" maxlength="255" placeholder="Note (optional)" class="min-w-0 flex-1">
+      <button name="decision" value="approve" class="btn btn-primary">{% include "icon.html" with name="ok" %} Approve</button>
+      <button name="decision" value="reject" class="btn btn-soft-danger">{% include "icon.html" with name="close" %} Reject</button>
+    </form>
+    {% endif %}
+  </article>
+{% empty %}
+  <div class="empty"><span class="tile tile-lg bay-green">{% include "icon.html" with name="ok" %}</span><b>Nothing waiting</b><p>Every request has been decided.</p></div>
+{% endfor %}
+</div>
+
+{% if mine %}
+<section class="card mt-8 overflow-hidden">
+  <div class="card-head"><div><h2>Your requests</h2></div></div>
+  <ul class="divide-y divide-slate-100">
+  {% for a in mine %}
+    <li class="flex justify-between gap-3 px-5 py-3">
+      <span class="min-w-0">{{ a.summary }}<small class="block text-slate-600">{{ a.created_at|date:"d M H:i" }}{% if a.checker %} · {{ a.get_status_display|lower }} by {{ a.checker.display_name }}{% endif %}{% if a.decision_note %} · “{{ a.decision_note }}”{% endif %}</small></span>
+      <span class="badge {% if a.status == 'APPROVED' %}badge-green{% elif a.status == 'PENDING' %}badge-amber{% else %}badge-red{% endif %} self-start">{{ a.get_status_display }}</span>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if recent %}
+<section class="card mt-8 overflow-hidden">
+  <div class="card-head"><div><h2>Recently decided</h2></div></div>
+  <ul class="divide-y divide-slate-100">
+  {% for a in recent %}
+    <li class="flex justify-between gap-3 px-5 py-3">
+      <span class="min-w-0">{{ a.summary }}<small class="block text-slate-600">Asked by {{ a.maker.display_name }} · {{ a.get_status_display|lower }} by {{ a.checker.display_name }} {{ a.decided_at|date:"d M H:i" }}{% if a.decision_note %} · {{ a.decision_note }}{% endif %}</small></span>
+      <span class="badge {% if a.status == 'APPROVED' %}badge-green{% else %}badge-red{% endif %} self-start">{{ a.get_status_display }}</span>
+    </li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

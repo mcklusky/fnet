@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Complaints · {{ BRAND.SHORT }}{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div><p class="text-sm text-brand-700 font-semibold">Customer service</p><h1 class="text-2xl font-bold text-slate-900">Complaints</h1>
+    <p class="text-sm text-slate-500">Log an issue and track it through resolution.</p></div>
+  <form method="get" class="flex gap-2"><label class="sr-only" for="status-filter">Filter by status</label>
+    <select id="status-filter" name="status" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+      <option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select><button class="rounded-lg border border-brand-200 bg-white text-brand-700 hover:bg-brand-50 px-4 py-2 text-sm font-semibold">Filter</button></form>
+</div>
+
+<section class="mt-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+  <h2 class="font-bold text-slate-900">Log a complaint</h2>
+  <form method="post" class="mt-3 grid gap-3 md:grid-cols-2">{% csrf_token %}<input type="hidden" name="action" value="open">
+    <label class="text-sm font-medium text-slate-700">Customer
+      <select name="customer" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+        <option value="">Choose a customer</option>{% for customer in customers %}<option value="{{ customer.pk }}">{{ customer.full_name }} · {{ customer.customer_no }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="text-sm font-medium text-slate-700">Type
+      <select name="category" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">{% for value,label in categories %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    </label>
+    <label class="text-sm font-medium text-slate-700 md:col-span-2">What happened?
+      <textarea name="details" rows="3" maxlength="2000" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Describe the customer's concern and any action already taken."></textarea>
+    </label>
+    <div class="md:col-span-2"><button class="rounded-lg bg-brand-700 px-5 py-2.5 font-semibold text-white">Save complaint</button></div>
+  </form>
+</section>
+
+<section class="mt-6 space-y-3">
+  <h2 class="font-bold text-slate-900">Recent cases</h2>
+  {% for complaint in complaints %}
+  <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div><p class="font-semibold text-slate-900">{{ complaint.customer.full_name }} <span class="font-normal text-slate-500">· {{ complaint.get_category_display }}</span></p>
+        <p class="text-xs text-slate-500">{{ complaint.opened_at|date:"j M Y, H:i" }} · Logged by {{ complaint.opened_by.display_name }}{% if complaint.assigned_to %} · Assigned to {{ complaint.assigned_to.display_name }}{% endif %}</p></div>
+      <span class="rounded-full px-3 py-1 text-xs font-semibold {% if complaint.status == 'RESOLVED' %}bg-brand-50 text-brand-700{% elif complaint.status == 'IN_PROGRESS' %}bg-accent-50 text-accent-700{% else %}bg-amber-100 text-amber-900{% endif %}">{{ complaint.get_status_display }}</span>
+    </div>
+    <p class="mt-3 whitespace-pre-wrap text-sm text-slate-700">{{ complaint.details }}</p>
+    {% if complaint.resolution_note %}<p class="mt-2 rounded-lg bg-brand-50 p-3 text-sm text-brand-900"><b>Resolution:</b> {{ complaint.resolution_note }}{% if complaint.resolved_at %} · {{ complaint.resolved_at|date:"j M Y, H:i" }}{% endif %}</p>{% endif %}
+    {% if user.is_cashier %}
+    <form method="post" class="mt-4 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-4">{% csrf_token %}<input type="hidden" name="action" value="update"><input type="hidden" name="complaint_id" value="{{ complaint.pk }}">
+      <label class="text-xs font-medium text-slate-600">Status<select name="status" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2">{% for value,label in statuses %}<option value="{{ value }}" {% if complaint.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label class="text-xs font-medium text-slate-600">Assign to<select name="assigned_to" class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-2"><option value="">Unassigned</option>{% for person in staff %}<option value="{{ person.pk }}" {% if complaint.assigned_to_id == person.pk %}selected{% endif %}>{{ person.display_name }}</option>{% endfor %}</select></label>
+      <label class="text-xs font-medium text-slate-600 sm:col-span-2">Resolution or follow-up note<input name="resolution_note" maxlength="500" value="{{ complaint.resolution_note }}" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Add a note when updating the case"></label>
+      <div class="sm:col-span-4"><button class="rounded-lg border border-brand-200 bg-white text-brand-700 hover:bg-brand-50 px-4 py-2 text-sm font-semibold">Update case</button></div>
+    </form>
+    {% endif %}
+  </article>
+  {% empty %}<p class="rounded-2xl border border-slate-100 bg-white p-6 text-center text-sm text-slate-500">No complaints yet.</p>{% endfor %}
+</section>
+{% endblock %}

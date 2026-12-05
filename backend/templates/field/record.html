@@ -1,0 +1,80 @@
+{% extends "base.html" %}{% load humanize static %}
+{% block title %}Record payment · {{ BRAND.SHORT }}{% endblock %}
+{% block main_class %}max-w-md{% endblock %}
+{% block content %}
+<a href="{% url 'field_home' %}" class="btn btn-ghost btn-sm !px-0">{% include "icon.html" with name="back" %} Back to route</a>
+<div id="sync-banner"></div>
+<section class="card mt-3">
+  <div class="card-body flex items-center gap-3">
+    <span id="cust-initials" class="avatar bay-l{{ account.customer.line|default:'1' }}">{{ account.customer.initials|default:"…" }}</span>
+    <div class="min-w-0">
+      <p id="cust-name" class="truncate text-lg font-semibold">{{ account.customer.full_name|default:"Loading…" }}</p>
+      <p id="cust-meta" class="truncate text-sm text-slate-600">{% if account %}{{ account.product.name }} · {{ account.account_no }} · {{ account.customer.phone }}{% endif %}</p>
+    </div>
+  </div>
+  {% if account %}
+  <div class="grid grid-cols-2 border-t border-slate-100 text-sm">
+    <div class="p-4"><span class="text-slate-600">Balance</span><b class="block text-lg tabular">GH¢{{ account.balance|floatformat:2|intcomma }}</b></div>
+    <div class="border-l border-slate-100 p-4"><span class="text-slate-600">Daily</span><b class="block text-lg tabular">GH¢{{ account.daily_amount|floatformat:0 }}</b></div>
+  </div>
+  {% else %}
+  <div class="px-5 pb-5"><div class="notice notice-warn">{% include "icon.html" with name="alert" %}<span>No network. This payment will be saved on the phone and sent later.</span></div></div>
+  {% endif %}
+</section>
+
+<form id="pay-form" method="post" class="card card-body mt-4 grid gap-5"
+      data-account-id="{{ account.pk|default:'' }}" data-name="{{ account.customer.full_name|default:'' }}"{% if not account %} data-shell="1" action="."{% endif %}>
+  {% csrf_token %}
+  <input type="hidden" name="client_ref" value="{{ client_ref|default:'' }}">
+  <div class="field">
+    <label for="amount">Amount (GH¢)</label>
+    <input id="amount" name="amount" inputmode="decimal" required value="{{ account.daily_amount|floatformat:2 }}" class="amount-input">
+    {% if quick %}
+    <div class="quick-amounts" aria-label="Quick amounts">
+      {% for q in quick %}<button type="button" onclick="document.getElementById('amount').value='{{ q|floatformat:2 }}'" class="btn btn-secondary">{{ q|floatformat:0 }}</button>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <fieldset>
+    <legend class="mb-2 text-sm font-semibold">Paid by</legend>
+    <div class="grid grid-cols-3 gap-2">
+      {% for value, label in methods %}
+      <label class="cursor-pointer">
+        <input type="radio" name="method" value="{{ value }}" class="peer sr-only" {% if forloop.first %}checked{% endif %}>
+        <span class="block rounded-xl border-2 border-slate-200 py-3 text-center font-semibold text-slate-700 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500">{{ label }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="field" id="ref-wrap" hidden>
+    <label for="reference">Transaction ID from the MoMo / CAL PAY message</label>
+    <input id="reference" name="reference" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="e.g. 4829105736">
+    <small>Saved as not verified. The office confirms it against the statement before it counts as received.</small>
+  </div>
+  <p id="pay-msg" class="text-sm font-medium text-red-700" role="alert"></p>
+  <button type="submit" class="btn btn-primary btn-lg btn-block">{% include "icon.html" with name="receipt" %} Save and send SMS receipt</button>
+  <p class="text-center text-sm text-slate-600">Saved records cannot be edited or deleted. Mistakes are corrected with an approved reversal.</p>
+</form>
+
+{% if account %}
+<form method="post" class="card card-body mt-4 grid gap-3 !border-amber-300">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="promise">
+  <input type="hidden" name="client_ref" value="{{ promise_ref }}">
+  <div class="flex items-center gap-3"><span class="tile bay-gold">{% include "icon.html" with name="calendar" %}</span><label class="font-semibold" for="promise-amount">Customer promises to pay</label></div>
+  <input id="promise-amount" name="amount" inputmode="decimal" required value="{{ account.daily_amount|floatformat:2 }}">
+  <input name="reason" maxlength="200" placeholder="Reason or follow-up note (optional)" aria-label="Reason">
+  <button type="submit" class="btn btn-secondary btn-block">Save promise only</button>
+  <p class="text-sm text-slate-600">No money has been received. This will not change the balance, receipt, or cash-up.</p>
+</form>
+{% endif %}
+
+<div id="pay-offline" hidden class="card card-body mt-4 text-center">
+  <span class="tile tile-lg bay-gold mx-auto">{% include "icon.html" with name="phone" %}</span>
+  <p class="mt-3 text-xl font-bold"><span id="pay-offline-amount"></span> saved on this phone</p>
+  <p class="mt-1 text-sm text-slate-600">No network right now. It will send by itself, and the customer gets the SMS then.</p>
+  <a href="{% url 'field_home' %}" class="btn btn-primary btn-lg btn-block mt-4">Next customer {% include "icon.html" with name="next" %}</a>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/field.js' %}" data-user="{{ user.username }}"></script>
+<script>(function(){var f=document.getElementById('pay-form'),w=document.getElementById('ref-wrap');if(!f||!w)return;function t(){var m=f.querySelector('input[name=method]:checked');w.hidden=!m||m.value==='CASH';}f.addEventListener('change',t);t();})();</script>{% endblock %}

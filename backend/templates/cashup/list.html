@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Cash-up · {{ BRAND.NAME }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Cash-up</h1><p>{{ today|date:"l, j F Y" }}. The app already knows what each field banker should hand in. Count, compare, done.</p></div>
+  <span class="tile tile-lg bay-earth">{% include "icon.html" with name="cashup" %}</span>
+</header>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% for r in rows %}
+  <a href="{% url 'cashup_detail' r.officer.pk %}" class="card card-body block transition hover:-translate-y-0.5 hover:shadow-md {% if r.cashup and r.cashup.status != 'BALANCED' %}!border-red-300{% endif %}">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex min-w-0 items-center gap-3">
+        <span class="avatar bay-{{ r.officer.team.key|default:'blue' }}">{% include "staff/avatar.html" with person=r.officer %}</span>
+        <div class="min-w-0"><p class="truncate font-semibold">{{ r.officer.display_name }}</p>
+          <p class="text-sm text-slate-600">{{ r.officer.team.name|default:"No team" }} · {{ r.totals.count }} collections</p></div>
+      </div>
+      {% if not r.cashup %}<span class="badge badge-slate">To count</span>
+      {% elif r.cashup.status == 'BALANCED' %}<span class="badge badge-green">Balanced</span>
+      {% else %}<span class="badge badge-red whitespace-nowrap">{{ r.cashup.get_status_display }} GH¢{{ r.cashup.difference|floatformat:2|cut:"-" }}</span>{% endif %}
+    </div>
+    <p class="mt-4 text-sm text-slate-600">Expected cash</p>
+    <p class="text-2xl font-bold tabular">GH¢{{ r.totals.cash|floatformat:2|intcomma }}</p>
+    <div class="mix mt-2 !text-slate-600">
+      <span style="--c: var(--momo)"><i></i>MoMo {{ r.totals.momo|floatformat:0|intcomma }}</span>
+      <span style="--c: var(--calpay)"><i></i>CAL PAY {{ r.totals.calpay|floatformat:0|intcomma }}</span>
+    </div>
+  </a>
+  {% empty %}
+  <div class="empty sm:col-span-2 lg:col-span-3"><span class="tile tile-lg bay-earth">{% include "icon.html" with name="cashup" %}</span><b>No field collections yet today</b><p>Officers appear here once they record their first payment.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

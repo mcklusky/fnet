@@ -1,0 +1,9 @@
+{$FNET_DOMAIN} {
+	encode gzip
+	reverse_proxy web:8000
+	header {
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self), serial=(self)"
+		-Server
+	}
+}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Register a customer · {{ BRAND.NAME }}{% endblock %}
+{% block main_class %}max-w-3xl{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Register a customer</h1><p>Scan the ID, check the details, pick from the lists. Nothing is opened until a manager approves.</p></div>
+  <a class="btn btn-secondary" href="{% url 'registrations' %}">{% include "icon.html" with name="back" %} Registrations</a>
+</header>
+
+<ol class="stepper" id="stepper" aria-label="Steps">
+  <li class="is-on"><span>1</span>Scan ID</li><li><span>2</span>Details</li><li><span>3</span>Account</li><li><span>4</span>Review</li>
+</ol>
+
+<form method="post" id="reg-form" class="reg-form" novalidate data-check="{% url 'registration_check' %}"
+      data-tess="{% static 'vendor/tesseract/' %}">
+  {% csrf_token %}
+  <input type="hidden" name="id_scanned" id="id_scanned" value="{{ data.id_scanned|default:'0' }}">
+
+  <!-- 1 · scan -->
+  <section class="card card-body step" data-step="1">
+    <h2 class="step-title">{% include "icon.html" with name="id" %} Which ID does the customer have?</h2>
+    <div class="choice-row" role="radiogroup" aria-label="ID type">
+      {% for v, l in id_types %}<label class="choice"><input type="radio" name="id_type" value="{{ v }}" {% if data.id_type == v or not data and forloop.first %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}
+    </div>
+    <div class="scan-grid">
+      <div class="scan-box" data-side="front">
+        <div class="scan-preview" id="prev-front">{% include "icon.html" with name="id" %}<b>Front of the card</b><small>Name, date of birth, ID number</small></div>
+        <div class="scan-actions">
+          <label class="btn btn-primary">{% include "icon.html" with name="camera" %} Take photo<input class="sr-only" type="file" accept="image/*" capture="environment" data-scan="front"></label>
+          <label class="btn btn-secondary">Upload<input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" data-scan="front"></label>
+        </div>
+      </div>
+      <div class="scan-box" data-side="back">
+        <div class="scan-preview" id="prev-back">{% include "icon.html" with name="id" %}<b>Back of the card</b><small>Optional. The code lines at the bottom read best.</small></div>
+        <div class="scan-actions">
+          <label class="btn btn-secondary">{% include "icon.html" with name="camera" %} Take photo<input class="sr-only" type="file" accept="image/*" capture="environment" data-scan="back"></label>
+          <label class="btn btn-ghost">Upload<input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" data-scan="back"></label>
+        </div>
+      </div>
+    </div>
+    <div class="scan-status" id="scan-status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="scan-msg">Reading the card…</span><span class="meter"><span id="scan-bar" style="width:0%"></span></span></div>
+    <p class="privacy-note">{% include "icon.html" with name="shield" %} The ID photo is read on this phone and is not uploaded or stored. Only the details you confirm are saved. Reading an ID does not prove it is genuine; check the card against the customer's face.</p>
+    <div class="step-nav"><span></span><button type="button" class="btn btn-primary" data-next>Continue {% include "icon.html" with name="next" %}</button></div>
+    <p class="skip-note">No ID with them? Press Continue and type the details.</p>
+  </section>
+
+  <!-- 2 · details -->
+  <section class="card card-body step" data-step="2" hidden>
+    <h2 class="step-title">{% include "icon.html" with name="users" %} Check the customer's details</h2>
+    <p class="step-help" id="ocr-help" hidden>Filled from the ID. Fields marked <span class="check-tag">Check</span> may be misread; compare them with the card.</p>
+    <div class="form-grid">
+      <div class="field span-2"><label for="full_name">Full name</label><input id="full_name" name="full_name" required maxlength="120" autocomplete="off" value="{{ data.full_name|default:'' }}"></div>
+      <div class="field"><label for="id_number">ID number</label><input id="id_number" name="id_number" maxlength="20" autocapitalize="characters" autocomplete="off" placeholder="GHA-000000000-0" value="{{ data.id_number|default:'' }}"><small class="dup-msg" id="dup-id" hidden></small></div>
+      <div class="field"><label for="date_of_birth">Date of birth</label><input id="date_of_birth" name="date_of_birth" type="date" value="{{ data.date_of_birth|default:'' }}"></div>
+      <div class="field"><span class="label">Gender</span><div class="choice-row" role="radiogroup" aria-label="Gender">{% for v, l in genders %}<label class="choice"><input type="radio" name="gender" value="{{ v }}" {% if data.gender == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div></div>
+      <div class="field"><label for="phone">Phone</label><div class="phone-wrap"><span aria-hidden="true">+233</span><input id="phone" name="phone" type="tel" inputmode="tel" required maxlength="16" placeholder="24 123 4567" autocomplete="off" value="{{ data.phone|default:'' }}"></div><small class="dup-msg" id="dup-phone" hidden></small></div>
+    </div>
+    <label class="check-line" id="phone-dup-ok" hidden><input type="checkbox" name="accept_phone_duplicate" {% if data.accept_phone_duplicate %}checked{% endif %}> They share this phone with the customer named above</label>
+    <div class="step-nav"><button type="button" class="btn btn-ghost" data-prev>{% include "icon.html" with name="back" %} Back</button><button type="button" class="btn btn-primary" data-next>Continue {% include "icon.html" with name="next" %}</button></div>
+  </section>
+
+  <!-- 3 · account -->
+  <section class="card card-body step" data-step="3" hidden>
+    <h2 class="step-title">{% include "icon.html" with name="wallet" %} Where and how they save</h2>
+    <div class="form-grid">
+      <div class="field"><label for="region">Region</label><select id="region" name="region">{% for r in regions %}<option {% if data.region == r or not data and r == 'Greater Accra' %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="area">Town or community</label><input id="area" name="area" list="areas" maxlength="120" placeholder="Start typing, e.g. Lashibi" value="{{ data.area|default:'' }}"><datalist id="areas">{% for a in areas %}<option value="{{ a }}">{% endfor %}</datalist></div>
+      <div class="field"><label for="occupation">Occupation</label><select id="occupation" name="occupation">{% for o in occupations %}<option {% if data.occupation == o %}selected{% endif %}>{{ o }}</option>{% endfor %}</select></div>
+      <div class="field" id="occ-other" hidden><label for="occupation_other">Occupation</label><input id="occupation_other" name="occupation_other" maxlength="120" value="{{ data.occupation_other|default:'' }}"></div>
+      {% if not user.is_officer %}<div class="field"><label for="officer">Field banker</label><select id="officer" name="officer" required><option value="">Choose…</option>{% for o in officers %}<option value="{{ o.pk }}" {% if data.officer == o.pk|stringformat:'s' %}selected{% endif %}>{{ o.display_name }}{% if o.team %} · {{ o.team.name }}{% endif %}</option>{% endfor %}</select></div>{% endif %}
+      <div class="field span-2"><span class="label">Collection line</span><div class="choice-row" role="radiogroup" aria-label="Line">{% for l in lines %}<label class="choice choice-line bay-l{{ l }}"><input type="radio" name="line" value="{{ l }}" {% if data.line == l|stringformat:'s' or not data and l == 1 %}checked{% endif %}><span>Line {{ l }}</span></label>{% endfor %}</div></div>
+      <div class="field"><label for="product">Product</label><select id="product" name="product" required>{% for p in products %}<option value="{{ p.pk }}" data-kind="{{ p.kind }}" {% if data.product == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="field" id="daily-wrap"><label for="daily_amount">Daily amount (GH¢)</label><input id="daily_amount" name="daily_amount" type="number" min="1" step="0.50" inputmode="decimal" value="{{ data.daily_amount|default:'10' }}">
+        <div class="quick-row" aria-label="Common daily amounts"><button type="button" data-amt="5">5</button><button type="button" data-amt="10">10</button><button type="button" data-amt="20">20</button><button type="button" data-amt="30">30</button><button type="button" data-amt="50">50</button><button type="button" data-amt="100">100</button></div></div>
+    </div>
+    <div class="step-nav"><button type="button" class="btn btn-ghost" data-prev>{% include "icon.html" with name="back" %} Back</button><button type="button" class="btn btn-primary" data-next>Review {% include "icon.html" with name="next" %}</button></div>
+  </section>
+
+  <!-- 4 · review -->
+  <section class="card card-body step" data-step="4" hidden>
+    <h2 class="step-title">{% include "icon.html" with name="check" %} Review and register</h2>
+    <dl class="review-list" id="review"></dl>
+    <p class="privacy-note">{% include "icon.html" with name="shield" %} The customer agrees that FNET keeps these details to run their account. Their ID number is masked everywhere except their own record.</p>
+    <div class="step-nav"><button type="button" class="btn btn-ghost" data-prev>{% include "icon.html" with name="back" %} Back</button><button class="btn btn-primary btn-lg">{% include "icon.html" with name="ok" %} Register for approval</button></div>
+  </section>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/register.js' %}" defer></script>{% endblock %}
